@@ -33,8 +33,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          HEAD_REF: ${{ github.head_ref }}
-        run: scripts/guard "origin/$BASE_REF" "$PR_AUTHOR" "$HEAD_REF"
+        run: scripts/guard "origin/$BASE_REF" "$PR_AUTHOR"
   workflows:
     # Audits the workflow files themselves for security holes.
     runs-on: ubuntu-latest
