@@ -48,12 +48,13 @@ The most important layer. Agents cheat when they can see the scorer: METR found 
 - Reviewer instructions are read from main, never from the PR branch, so the author agent can't rewrite its reviewer (Anthropic, Factory).
 
 **Safe by default, on GitHub (14 Dec, repo public):**
-- `main` takes changes only through a PR with `ci` green: no direct push, no force push, no deletion, no bypass for anyone, Denis included. Squash merges only; head branches are deleted on merge.
+- `main` takes changes only through a PR with `ci` green and one approval given after the last push: no direct push, no force push, no deletion. Only Denis can approve, so the bot's PRs always wait for him. His own PRs (by hand or through an agent in a chat he is driving) he merges with a pull-request-only bypass. Squash merges only; head branches are deleted on merge.
 - Actions are pinned to full commit SHAs (Dependabot bumps them), the workflow token is read-only by default, Actions cannot approve PRs, and runs from outside contributors wait for Denis's approval. `zizmor` audits the workflow files in CI.
 - The PR reviewer runs on `pull_request_target`, so the workflow, `REVIEW.md` and `AGENTS.md` come from main and a branch cannot reach its token. It reads the PR's files and never runs them. Forks get no review run.
 - Secret scanning with push protection, Dependabot alerts, CodeQL, and private vulnerability reports (`SECURITY.md`) are on.
 - Protected paths now include `REVIEW.md`, `SECURITY.md`, `go.mod` and `go.sum`, so a new dependency needs Denis.
-- Known gap: the host agent acts with Denis's own GitHub login, which is admin. The rules above hold against it, but a separate bot identity (a GitHub App with access to this repo only) is the next step, so an agent never holds an admin token.
+- The nightly acts on GitHub as the `denisraison-factory` GitHub App (installed on this repo only; contents and pull requests, no workflows permission), with one-hour tokens from `gh-token` and its key in agenix. So the bot cannot touch `.github/workflows/`, push to main, approve or merge, and `scripts/guard` fails any protected path in its PRs.
+- Known gap: the host agent runs as Denis's Unix user, so it could still reach his own `gh` login on this machine. `docs/nightly.md` forbids it and GitHub's rules hold against that login too; a separate Unix user for the factory would close it.
 
 ### 6. Review levels
 

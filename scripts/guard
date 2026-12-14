@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 # CI step: fail a branch that touches what only Denis changes, or removes a test.
-# usage: scripts/guard [BASE]   (default origin/main)
+# usage: scripts/guard [BASE] [PR-AUTHOR] [HEAD-BRANCH]   (default origin/main)
+# Agent work arrives as the factory's GitHub App on task/* branches (docs/nightly.md): protected paths
+# fail there. Denis's own PRs (and Dependabot's) list them for him to read; he approves those himself.
 set -euo pipefail
 base=${1:-origin/main}
+author=${2:-}
+head=${3:-$(git rev-parse --abbrev-ref HEAD)}
 cd "$(git rev-parse --show-toplevel)"
 fail=0
 # Only Denis changes these, on main: the spec and rules, the review rules, dependencies, the test inputs, the factory and CI.
 protected='^(docs/specs/|docs/(factory|tasks|worker|reviewer|nightly)\.md$|(AGENTS|REVIEW|SECURITY)\.md$|\.claude/|flake\.(nix|lock)$|go\.(mod|sum)$|scripts/|tests/fixtures/|\.github/)'
 bad=$(git diff --name-only "$base"...HEAD | grep -E "$protected" || true)
-if [ -n "$bad" ]; then echo "FAIL protected paths changed:"; sed 's/^/  /' <<<"$bad"; fail=1; else echo "ok   no protected path changed"; fi
+if [ -z "$bad" ]; then echo "ok   no protected path changed"
+elif [[ $author == denisraison-factory\[bot\] || $head == task/* ]]; then echo "FAIL protected paths changed by the agent factory:"; sed 's/^/  /' <<<"$bad"; fail=1
+else echo "note protected paths changed by $author, for Denis to read:"; sed 's/^/  /' <<<"$bad"; fi
 # No test function that exists on base may disappear.
 gone=$(comm -23 \
   <(git grep -h -o -E '^func Test[A-Za-z0-9_]+' "$base" -- '*_test.go' 2>/dev/null | sed 's/^[^:]*://' | sort -u) \
