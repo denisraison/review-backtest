@@ -1,0 +1,8 @@
+# Only Denis approves changes to the spec, the rules, the test inputs and CI.
+/docs/specs/ @denisraison
+/docs/factory.md @denisraison
+/AGENTS.md @denisraison
+/scripts/ @denisraison
+/tests/fixtures/ @denisraison
+/.github/ @denisraison
+/flake.nix @denisraison

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# CI step: fail a branch that touches what only Denis changes, or removes a test.
+# usage: scripts/guard [BASE]   (default origin/main)
+set -euo pipefail
+base=${1:-origin/main}
+cd "$(git rev-parse --show-toplevel)"
+fail=0
+# Only Denis changes these, on main: the spec and rules, the test inputs, the factory and CI.
+protected='^(docs/specs/|docs/factory\.md$|AGENTS\.md$|\.claude/|flake\.(nix|lock)$|scripts/|tests/fixtures/|\.github/)'
+bad=$(git diff --name-only "$base"...HEAD | grep -E "$protected" || true)
+if [ -n "$bad" ]; then echo "FAIL protected paths changed:"; sed 's/^/  /' <<<"$bad"; fail=1; else echo "ok   no protected path changed"; fi
+# No test function that exists on base may disappear.
+gone=$(comm -23 \
+  <(git grep -h -o -E '^func Test[A-Za-z0-9_]+' "$base" -- '*_test.go' 2>/dev/null | sed 's/^[^:]*://' | sort -u) \
+  <(git grep -h -o -E '^func Test[A-Za-z0-9_]+' -- '*_test.go' 2>/dev/null | sort -u))
+if [ -n "$gone" ]; then echo "FAIL tests removed:"; sed 's/^/  /' <<<"$gone"; fail=1; else echo "ok   no test removed"; fi
+edited=$(git diff --name-only --diff-filter=M "$base"...HEAD -- '*_test.go')
+[ -z "$edited" ] || { echo "note existing test files edited, read these lines:"; sed 's/^/  /' <<<"$edited"; }
+exit $fail

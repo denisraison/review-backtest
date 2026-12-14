@@ -19,7 +19,7 @@ The check, by 31 January 2027: at least 10 merged PRs a week, under 2 hours a we
 
 ### 2. The box: assume the agent will try to escape
 
-- One disposable VM per task, full permissions inside, no prompts (Stripe devboxes, Ramp, Denis's own devbox pattern).
+- One disposable VM per task, full permissions inside, no prompts (Stripe devboxes, Ramp). Tool: devvm (`devvm --clone --agents claude --network allowlist`): the VM mounts only its own clone, tokens stay on the host, and `devvm clone fetch` brings branches back for review. Not Denis's devbox, which is built around the day job's stack.
 - Add what devvm, Docker Sandboxes and Claude Code on the web do and the devbox does not yet: an egress allowlist instead of open internet, and secrets kept on the host behind a proxy that swaps in the real token.
 - A repo-scoped bot token, branch protection on main, and agents never merge.
 - A snapshot before each unattended run, step and spend caps per run.
@@ -64,7 +64,7 @@ Why level 5 stays: three Claude 5.5 models reviewing 90 agent patches each accep
 
 - Usage comes in two windows, a 5-hour rolling one and a weekly cap. Run jobs one after another and track both limits, not only the 5-hour one.
 - Paseo schedules or Claude Code scheduled tasks start runs. Questions and the morning summary (merged, waiting for Denis, blocked, quota left) show in Paseo. No Telegram at first (Denis, 14 Dec: Telegram is already noisy); add one ping only for a question that blocks work, and only if questions sit unanswered too long.
-- Everything is logged so it can be watched and replayed: `work/log.jsonl`, append-only, written by scripts, one event per step (task picked, tests run, question, answer, proof, guard result, review, sent back, merged, reverted, usage), each linking the branch, commit and Paseo session. Answers change the spec in a commit; a spec or check change without an answer behind it fails the guard. A status command prints the summary from the log. Count cost per merged PR (one measured pipeline: $7.54 and $9.18, with writing code only 31% of it).
+- Everything is logged with tools we already have: each task is a branch and a PR on GitHub (CI results, review, merge, later reverts), and each agent run is a Paseo session with its full transcript. No custom log: our own backtest reads the PR history, so the factory is measured by the product. Spec and check changes come only from Denis, on main; a CI guard flags protected paths and fails a branch that removes tests.
 - Billing risk: Anthropic said scripted `claude -p` would move to separate credits, then paused it (support page, 30 Oct 2026). Keep the runner swappable.
 
 ### 8. Learning loop

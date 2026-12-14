@@ -6,3 +6,4 @@
 - Data in, data out: fetching, scoring, judging outcomes and reporting are separate stages passing plain files.
 - Fixtures and committed data come from public repos only. No customer or employer data is ever committed.
 - The answer keys and the notes about them live in a separate private repo that agents never see. Do not look for them, ask for them, or recreate them; the gates are run by Denis.
+- Use existing tools before building anything: GitHub (PRs, Actions, CODEOWNERS), devvm for sandboxes, Paseo for running agents, open standards for formats. Build only what nobody has, and say what was checked first.
