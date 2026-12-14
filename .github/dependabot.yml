@@ -1,0 +1,7 @@
+# Keeps the pinned action SHAs current. Go has no dependencies (standard library only).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
