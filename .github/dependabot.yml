@@ -5,3 +5,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A new release waits a week before we take it, so a hijacked release is usually caught first.
+    cooldown:
+      default-days: 7

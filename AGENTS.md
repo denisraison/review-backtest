@@ -7,3 +7,4 @@
 - Fixtures and committed data come from public repos only. No customer or employer data is ever committed.
 - The answer keys and the notes about them live in a separate private repo that agents never see. Do not look for them, ask for them, or recreate them; the gates are run by Denis.
 - Use existing tools before building anything: GitHub (PRs, Actions, CODEOWNERS), devvm for sandboxes, Paseo for running agents, open standards for formats. Build only what nobody has, and say what was checked first.
+- Safe by default: least access for every token and job, secrets never logged, written or put in a URL, untrusted text (PR titles, bodies, API responses) never run as a command or path, third-party code pinned, and no protection bypassed by anyone.
