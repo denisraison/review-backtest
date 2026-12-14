@@ -1,6 +1,6 @@
 # The factory: agents building this repo around the clock
 
-Status: decided 14 Dec 2026 (500k `DECISIONS.md`), not built yet. Sources: 134 practices in [notes/factory-research-2026-12-13/](../notes/factory-research-2026-12-13/) (radar corpus, review, checks, sandboxes, product and ops). Most numbers there are self-reported by the company or a vendor; each file says which.
+Status: decided 14 Dec 2026, running nightly since 14 Dec (`docs/nightly.md` on the host, `docs/worker.md` in the VM). The review pipeline in section 6 and the security settings in section 5 went in on 14 Dec. Sources: 134 practices in [notes/factory-research-2026-12-13/](../notes/factory-research-2026-12-13/) (radar corpus, review, checks, sandboxes, product and ops). Most numbers there are self-reported by the company or a vendor; each file says which.
 
 ## Intent and check
 
@@ -47,6 +47,14 @@ The most important layer. Agents cheat when they can see the scorer: METR found 
 - New dependencies are blocked unless the spec names them. Made-up package names are a real attack (slopsquatting).
 - Reviewer instructions are read from main, never from the PR branch, so the author agent can't rewrite its reviewer (Anthropic, Factory).
 
+**Safe by default, on GitHub (14 Dec, repo public):**
+- `main` takes changes only through a PR with `ci` green: no direct push, no force push, no deletion, no bypass for anyone, Denis included. Squash merges only; head branches are deleted on merge.
+- Actions are pinned to full commit SHAs (Dependabot bumps them), the workflow token is read-only by default, Actions cannot approve PRs, and runs from outside contributors wait for Denis's approval. `zizmor` audits the workflow files in CI.
+- The PR reviewer runs on `pull_request_target`, so the workflow, `REVIEW.md` and `AGENTS.md` come from main and a branch cannot reach its token. It reads the PR's files and never runs them. Forks get no review run.
+- Secret scanning with push protection, Dependabot alerts, CodeQL, and private vulnerability reports (`SECURITY.md`) are on.
+- Protected paths now include `REVIEW.md`, `SECURITY.md`, `go.mod` and `go.sum`, so a new dependency needs Denis.
+- Known gap: the host agent acts with Denis's own GitHub login, which is admin. The rules above hold against it, but a separate bot identity (a GitHub App with access to this repo only) is the next step, so an agent never holds an admin token.
+
 ### 6. Review levels
 
 | Level | Who | What it does |
@@ -57,6 +65,10 @@ The most important layer. Agents cheat when they can see the scorer: METR found 
 | 3 | A scope judge | Did the change do only what the spec asked? Spotify's judge vetoes about a quarter of sessions, mostly for going beyond the prompt. |
 | 4 | A different vendor (Gemini through agy) | Contested: one study found a fresh same-model session beat a second vendor on code, another found a second vendor raised coverage from 34% to 57%. Measure it on our own PRs before keeping it. |
 | 5 | Denis on his phone | Reviews evidence, not diffs: what changed, test output, the red/green proof, a recording for anything visible, the reversibility line. |
+
+How it runs today: levels 1 and 2 happen in the VM before a PR exists (`simplify`, `code-review --fix`, `security-review`, then a fresh Sonnet session with only the repo, the diff and `docs/reviewer.md`). On GitHub, CI, then the PR reviewer (`.github/workflows/review.yml`, Sonnet, quiet unless `REVIEW.md`'s bar is met, inline comments). The host feeds its comments back to the worker, at most two rounds a night. Every review follows `REVIEW.md`.
+
+**Auto-merge, earned:** off for now. Each PR that would have passed (CI green, no Important comment, no protected path, no open question) gets the `would-auto-merge` label. Once 10 labelled PRs in a row merge and none needs a revert or a fix within 14 days (our own backtest's definition), Denis decides whether to turn auto-merge on for those PRs.
 
 Why level 5 stays: three Claude 5.5 models reviewing 90 agent patches each accepted at least 45% of the plausible-but-wrong ones. An AI reviewer is never the only gate.
 

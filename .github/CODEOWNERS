@@ -10,3 +10,7 @@
 /tests/fixtures/ @denisraison
 /.github/ @denisraison
 /flake.nix @denisraison
+/REVIEW.md @denisraison
+/SECURITY.md @denisraison
+/go.mod @denisraison
+/go.sum @denisraison
