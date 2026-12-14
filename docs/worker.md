@@ -2,7 +2,7 @@
 
 You build one task of this repo, inside its devvm VM. You cannot push; Denis reviews and merges.
 
-1. `git fetch origin && git checkout main && git reset --hard origin/main`. Read `AGENTS.md`, `docs/specs/backtest-cli.md` and `docs/tasks.md`.
+1. The host pushes the latest main into this VM before each run; you have no GitHub access. `git checkout main`, then read `AGENTS.md`, `docs/specs/backtest-cli.md` and `docs/tasks.md`.
 2. Pick the first task in `docs/tasks.md` with no `task/<n>-*` branch yet whose "Needs" are merged into main. If none, write that in your final message and stop.
 3. `git checkout -b task/<n>-<short-name>`.
 4. Write the spec's tests for this task first, named as sentences, given / when / then. Run them and see them fail. Then write the code until they pass. Stay inside the task: no other stage, no refactors outside it.
