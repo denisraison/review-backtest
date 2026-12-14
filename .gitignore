@@ -1,0 +1,7 @@
+spike/data/
+spike/calls.log
+spike/fetch.out
+__pycache__/
+.backtest/
+spike/results.json
+spike/out.txt
