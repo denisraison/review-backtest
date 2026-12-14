@@ -96,7 +96,7 @@ func run(repo, from, to string) error {
 			}
 			n++
 			prs += len(res.Data.Search.Nodes)
-			out, err := json.MarshalIndent(page{Q: q, After: after, Response: raw}, "", " ")
+			out, err := json.Marshal(page{Q: q, After: after, Response: raw})
 			if err != nil {
 				return err
 			}

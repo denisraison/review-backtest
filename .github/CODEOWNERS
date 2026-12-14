@@ -1,6 +1,9 @@
 # Only Denis approves changes to the spec, the rules, the test inputs and CI.
 /docs/specs/ @denisraison
 /docs/factory.md @denisraison
+/docs/tasks.md @denisraison
+/docs/worker.md @denisraison
+/docs/reviewer.md @denisraison
 /AGENTS.md @denisraison
 /scripts/ @denisraison
 /tests/fixtures/ @denisraison
