@@ -17,6 +17,7 @@ const (
 	pageSize    = 25
 	searchLimit = 1000 // GitHub search returns no more results than this
 	lowCalls    = 400
+	attempts    = 4
 )
 
 // The spike's fetch query minus closingIssuesReferences. The fixtures were recorded with it.
@@ -92,22 +93,9 @@ func (c *client) post(query string, variables map[string]string) (response, erro
 	if err != nil {
 		return out, err
 	}
-	req, err := http.NewRequest(http.MethodPost, c.url, bytes.NewReader(body))
+	resp, raw, err := c.send(body)
 	if err != nil {
 		return out, err
-	}
-	req.Header.Set("Authorization", "Bearer "+c.token)
-	resp, err := (&http.Client{Timeout: time.Minute}).Do(req)
-	if err != nil {
-		return out, err
-	}
-	defer resp.Body.Close()
-	raw, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return out, err
-	}
-	if resp.StatusCode != http.StatusOK {
-		return out, fmt.Errorf("GitHub answered %s: %.300s", resp.Status, raw)
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return out, fmt.Errorf("GitHub sent a body that does not parse: %w", err)
@@ -121,6 +109,55 @@ func (c *client) post(query string, variables map[string]string) (response, erro
 		c.resetAt = time.Unix(reset, 0)
 	}
 	return out, nil
+}
+
+// send posts body, trying again while GitHub's answer is one that passes.
+func (c *client) send(body []byte) (*http.Response, []byte, error) {
+	for attempt := 1; ; attempt++ {
+		req, err := http.NewRequest(http.MethodPost, c.url, bytes.NewReader(body))
+		if err != nil {
+			return nil, nil, err
+		}
+		req.Header.Set("Authorization", "Bearer "+c.token)
+		resp, err := (&http.Client{Timeout: time.Minute}).Do(req)
+		if err != nil {
+			return nil, nil, err
+		}
+		raw, err := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if err != nil {
+			return nil, nil, err
+		}
+		if resp.StatusCode == http.StatusOK {
+			return resp, raw, nil
+		}
+		wait, retry := retryWait(resp, attempt)
+		if !retry || attempt == attempts {
+			return nil, nil, fmt.Errorf("GitHub answered %s: %.300s", resp.Status, raw)
+		}
+		fmt.Fprintf(c.progress, "fetch: GitHub answered %s, trying again in %s\n", resp.Status, wait)
+		c.sleep(wait)
+	}
+}
+
+// retryWait says whether a failed call is worth repeating and how long to wait first.
+func retryWait(resp *http.Response, attempt int) (time.Duration, bool) {
+	after, err := strconv.Atoi(resp.Header.Get("Retry-After"))
+	given := err == nil && after >= 0
+	switch resp.StatusCode {
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+	case http.StatusForbidden, http.StatusTooManyRequests:
+		// Without retry-after these are not a secondary rate limit.
+		if !given {
+			return 0, false
+		}
+	default:
+		return 0, false
+	}
+	if given {
+		return time.Duration(after) * time.Second, true
+	}
+	return time.Second << attempt, true
 }
 
 // preflight checks the repository is readable and counts the PRs merged in the window.
@@ -150,7 +187,7 @@ func searchString(repo, merged string) string {
 // slice returns the PRs merged from start to end, both included. merged is the
 // same range as written in the search; a range over the search limit is halved.
 func (c *client) slice(repo, merged string, start, end time.Time) ([]record.PR, error) {
-	var prs []record.PR
+	prs := []record.PR{} // saved as [], not null, when nothing merged
 	variables := map[string]string{"q": searchString(repo, merged)}
 	for {
 		out, err := c.post(searchQuery, variables)
@@ -182,7 +219,7 @@ func (c *client) halves(repo string, start, end time.Time) ([]record.PR, error) 
 		return nil, fmt.Errorf("more than %d PRs merged in one second at %s", searchLimit, start.Format(time.RFC3339))
 	}
 	middle := start.Add((end.Sub(start) + time.Second) / 2).Truncate(time.Second)
-	var all []record.PR
+	all := []record.PR{}
 	for _, half := range [][2]time.Time{{start, middle.Add(-time.Second)}, {middle, end}} {
 		merged := half[0].Format(time.RFC3339) + ".." + half[1].Format(time.RFC3339)
 		prs, err := c.slice(repo, merged, half[0], half[1])

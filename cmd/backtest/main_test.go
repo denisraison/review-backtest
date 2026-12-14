@@ -307,6 +307,7 @@ func TestGivenBadArgumentsWhenRunThenItExits2(t *testing.T) {
 		{"run", "a/.."},
 		{"run", "a/b", "c/d"},
 		{"run", "a/b", "--months", "0"},
+		{"run", "a/b", "--months", "25"},
 		{"run", "a/b", "--months", "six"},
 		{"run", "a/b", "--as-of", "2026-13-01"},
 		{"run", "a/b", "--as-of", "2026-12-15"}, // after today

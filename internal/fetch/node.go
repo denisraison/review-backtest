@@ -79,6 +79,11 @@ func (n searchNode) record() record.PR {
 		MergedBy:     n.MergedBy.Login,
 		MergeMessage: n.MergeCommit.MessageBody,
 		Truncated:    n.Files.PageInfo.HasNextPage || len(n.Reviews.Nodes) >= maxReviews,
+		// Empty lists are saved as [], not null.
+		Labels:      make([]string, 0, len(n.Labels.Nodes)),
+		Files:       make([]string, 0, len(n.Files.Nodes)),
+		Reviews:     make([]record.Review, 0, len(n.Reviews.Nodes)),
+		ReadyEvents: make([]record.ReadyEvent, 0, len(n.Ready.Nodes)),
 	}
 	for _, l := range n.Labels.Nodes {
 		pr.Labels = append(pr.Labels, l.Name)

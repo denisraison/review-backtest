@@ -18,6 +18,9 @@ import (
 
 const usage = "usage: backtest run owner/repo [--months 6] [--as-of YYYY-MM-DD]"
 
+// maxMonths keeps a mistyped --months from fetching years of days.
+const maxMonths = 24
+
 // version is set at release with -ldflags "-X main.version=...".
 var version = "dev"
 
@@ -69,8 +72,8 @@ func parseArguments(args []string, now time.Time) (arguments, error) {
 	if len(names) != 1 || !repoName.MatchString(names[0]) || strings.HasSuffix(names[0], "/.") || strings.HasSuffix(names[0], "/..") {
 		return a, errors.New("give one repository as owner/repo")
 	}
-	if *months < 1 {
-		return a, errors.New("--months must be 1 or more")
+	if *months < 1 || *months > maxMonths {
+		return a, fmt.Errorf("--months must be from 1 to %d", maxMonths)
 	}
 	date, err := time.Parse(time.DateOnly, *asOf)
 	if err != nil {
