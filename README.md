@@ -2,19 +2,24 @@
 
 Proves from a team's own pull request history which PRs could have skipped human review, and how safe that would have been, with a confidence bound. For engineering teams adopting coding agents who want evidence, not faith, before letting changes skip review.
 
-Status: stage 1 of 7 (fetch) built and merged; the spec in `docs/specs/backtest-cli.md`, the order in `docs/tasks.md`.
+Status: stage 1 of 7 (fetch) built and merged; the spec is `docs/specs/backtest-cli.md`.
 
-## How agents build it
+## How work flows
 
-GitHub is the lock: nothing reaches main without the maintainer's approval and a green check, and those rules live in GitHub's settings, not in prose. Each night a plain script wakes the worker in a sealed VM with no GitHub access. The worker builds the next task test-first (`docs/worker.md`), and the script pushes its branch as a bot that can open PRs but never merge or touch CI. CI runs the tests plus one small guard taken from main. One AI reviewer, also run from main, comments only when `REVIEW.md`'s bar is met. The maintainer reads the PR on a phone and merges.
+All of it lives on GitHub, so nothing is lost if a machine dies:
 
-The pieces, one job each:
+1. **Idea** and **proof of concept**: issues labelled `idea` and `poc`; a proof's code sits on a branch and its result is a comment with the numbers.
+2. **Spec**: a PR adding `docs/specs/<name>.md`. Merged means approved.
+3. **Tasks**: issues cut from the spec, each linked to the tasks it is blocked by. Labelled `ready`, they are queued.
+4. **Build**: `scripts/factory` checks every few minutes and starts the next piece of work: feedback on an open PR first, then the oldest `ready` issue with no open blockers. The worker is Claude in a sealed VM with no GitHub access, following `docs/worker.md`, in a session the maintainer can watch and steer. `building` marks the issue meanwhile.
+5. **PR**: when the worker finishes, the factory pushes its branch as the `denisraison-factory` bot and opens a PR that closes the issue. Small choices are listed in the PR under "Decisions made". A real decision is posted on the issue as "Needs a decision" with the `needs-decision` label, which notifies the maintainer; the answer, as a comment, sends it back to the factory.
+6. **Review**: CI (`.github/workflows/ci.yml`: format, vet, tests, zizmor, and `scripts/guard` from main, which fails if anyone but a maintainer or Dependabot changes a protected path, or a test disappears) and one AI reviewer (`.github/workflows/review.yml`, run from main, no shell). The maintainer merges, or comments and the factory fixes it.
 
-- `scripts/nightly`: the run. A nightly timer starts it as a dedicated `factory` Unix user that holds only the bot's key and its own Claude logins. One task, or one round of PR feedback, per night. Only the maintainer's and the PR reviewer's comments reach the worker; branch names are checked before use. A failed night sends the maintainer one alert.
-- `.github/workflows/ci.yml`: format, vet, tests, `scripts/guard` from main (fails if anyone but a maintainer or Dependabot changes a protected path, or a test disappears), and zizmor on the workflows.
-- `.github/workflows/review.yml`: the PR reviewer. Runs from main, has no shell, reads the diff from a file.
-- `AGENTS.md` holds the code rules and `REVIEW.md` the review bar. Nothing else restates them.
-- GitHub settings: main needs a PR, `check` green, CodeQL clean and the maintainer's code-owner approval (`.github/CODEOWNERS`), with a pull-request bypass for the maintainer's own PRs. Only the `denisraison-factory` GitHub App pushes `task/*`, only the maintainer and Dependabot push other branches, tags are locked. The App has contents and pull requests only. Actions are pinned to SHAs from an allowlist, and only collaborators can comment (until 14 Jun 2027).
+Run your own: `scripts/factory` reads every installation detail from the environment (`factory.env.example`): the repo, the bot's GitHub App, the maintainer, the VM. The maintainer's server runs a pinned copy of it, so a change to the script here takes effect only when the maintainer moves the pin, and the installation's values stay private.
+
+The rules: `AGENTS.md` for code, `REVIEW.md` for review, `docs/worker.md` for the worker. Nothing else restates them.
+
+GitHub settings are the lock: main needs a PR, `check` green, CodeQL clean and the maintainer's code-owner approval (`.github/CODEOWNERS`), with a pull-request bypass for the maintainer's own PRs. Only the bot pushes `task/*`, only the maintainer and Dependabot push other branches, tags are locked. The bot has contents, pull requests and issues only. Actions are pinned to SHAs from an allowlist, and only collaborators can comment (until 14 Jun 2027).
 
 The machinery is frozen until stages 2 to 7 ship. It changes only to fix a failure the factory actually hit.
 
