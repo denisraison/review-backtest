@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # The nightly factory run. A systemd timer starts it as the `factory` user after pulling main
 # (dot: modules/factory.nix). One task, or one round of PR feedback, per night; the next night
-# picks up new comments. GitHub is reached only as the factory bot. Only Denis's and the PR
+# picks up new comments. GitHub is reached only as the factory bot. Only the maintainer's and the PR
 # reviewer's comments reach the worker, and branch names are checked before any use.
 set -euo pipefail
 repo=denisraison/review-backtest
 url=https://github.com/$repo.git
-denis=1120484 reviewer=41898282 factory=368872598
+maintainer=1120484 reviewer=41898282 factory=368872598
 task='^task/[0-9]+-[a-z0-9-]+$'
 cd "$(git rev-parse --show-toplevel)"
 mkdir -p "$HOME/logs"
@@ -25,12 +25,12 @@ feedback() {
     since=$(gh api "repos/$repo/commits/$sha" --jq .commit.committer.date)
     text=$( {
       gh api --paginate "repos/$repo/issues/$n/comments" --jq ".[] | select(.created_at > \"$since\")
-        | select(.user.id == $denis or .user.id == $reviewer) | \"### \(.user.login)\n\n\(.body)\n\""
+        | select(.user.id == $maintainer or .user.id == $reviewer) | \"### \(.user.login)\n\n\(.body)\n\""
       gh api --paginate "repos/$repo/pulls/$n/comments" --jq ".[] | select(.created_at > \"$since\")
-        | select(.user.id == $denis or (.user.id == $reviewer and .commit_id == \"$sha\"))
+        | select(.user.id == $maintainer or (.user.id == $reviewer and .commit_id == \"$sha\"))
         | \"### \(.user.login) on \(.path):\(.line // .original_line)\n\n\(.body)\n\""
       gh api --paginate "repos/$repo/pulls/$n/reviews" --jq ".[] | select(.submitted_at > \"$since\")
-        | select(.user.id == $denis and .body != \"\") | \"### \(.user.login) (review)\n\n\(.body)\n\""
+        | select(.user.id == $maintainer and .body != \"\") | \"### \(.user.login) (review)\n\n\(.body)\n\""
     } )
     [ -z "$text" ] || printf '# PR %s, branch %s\n\n%s\n' "$n" "$ref" "$text" > "$1/pr-$n.md"
   done

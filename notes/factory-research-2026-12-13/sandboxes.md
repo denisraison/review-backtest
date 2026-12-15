@@ -2,7 +2,7 @@
 
 Research date: 2026-12-13. Theme: where unattended agents run. Primary sources first; secondary sources are marked.
 
-What Denis already has: a devbox (small VM per branch, full app stack, Claude Code inside) and a NixOS home server. That already matches the core of Stripe and Ramp (one disposable full-stack box per task). The entries marked "ADDS" are the ones that go beyond it.
+What the maintainer already has: a devbox (small VM per branch, full app stack, Claude Code inside) and a NixOS home server. That already matches the core of Stripe and Ramp (one disposable full-stack box per task). The entries marked "ADDS" are the ones that go beyond it.
 
 ---
 
@@ -13,7 +13,7 @@ What Denis already has: a devbox (small VM per branch, full app stack, Claude Co
 - **Who:** Stripe Minions. [Part 2](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2)
 - **What it catches or solves:** Removes approval fatigue and lets runs be fully unattended. Stripe says devboxes run in the QA environment with no real user data, no production services and no arbitrary network egress.
 - **Numbers:** Over 1,300 fully minion-written, human-reviewed PRs merged per week (up from 1,000 in Part 1). Engineers often run about six devboxes at once.
-- **Solo fit:** Already done by Denis's devbox. Only the "no egress" and "no real data" parts need checking.
+- **Solo fit:** Already done by the maintainer's devbox. Only the "no egress" and "no real data" parts need checking.
 - **Evidence:** Reported in production.
 
 ### 2. Warm pool plus pre-built snapshot so a box is ready in seconds
@@ -29,7 +29,7 @@ What Denis already has: a devbox (small VM per branch, full app stack, Claude Co
 - **Who:** Ramp Inspect, [Modal case study](https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal).
 - **What it catches or solves:** Agent verifies its own UI/service changes instead of guessing.
 - **Numbers:** Ramp says roughly half of merged PRs started from Inspect; sources disagree (30% in January 2026, "over half", and "three of four" on a [Linear customer page](https://linear.app/customers/ramp)). No source reconciles them.
-- **Solo fit:** Mostly done (Denis's devbox has the app stack). Review-backtest is a Python tool, so a browser matters only if there is a report UI.
+- **Solo fit:** Mostly done (the maintainer's devbox has the app stack). Review-backtest is a Python tool, so a browser matters only if there is a report UI.
 - **Evidence:** Reported in production.
 
 ### 4. Per-project VM with network allowlist and secrets kept on the host (devvm)
@@ -37,7 +37,7 @@ What Denis already has: a devbox (small VM per branch, full app stack, Claude Co
 - **Who:** devvm. [README](https://github.com/devvmhq/devvm), [network tiers](https://devvm.dev/docs/safety/network/)
 - **What it catches or solves:** A prompt-injected or confused agent cannot read the real token or phone home to arbitrary hosts. An open VM that bypasses the proxy sends only the placeholder, which the secret's host refuses. README also states no sandbox closes every gap.
 - **Numbers:** None. Supports Claude Code, Codex, opencode, pi, Cursor CLI. `devvm --clone` gives the VM its own repo clone so work reaches your repo only on fetch.
-- **Solo fit:** ADDS the secret-placeholder-proxy and allowlist tier to Denis's devbox. Devvm itself targets macOS and Linux (Lima); copying the pattern on NixOS (tinyproxy or similar on host, VM can only reach the proxy) is a weekend. Unverified: how devvm compares to Denis's setup in practice.
+- **Solo fit:** ADDS the secret-placeholder-proxy and allowlist tier to the maintainer's devbox. Devvm itself targets macOS and Linux (Lima); copying the pattern on NixOS (tinyproxy or similar on host, VM can only reach the proxy) is a weekend. Unverified: how devvm compares to the maintainer's setup in practice.
 - **Evidence:** Project docs, not measured.
 
 ### 5. Docker Sandboxes: microVM per agent with credential-injecting proxy
@@ -45,7 +45,7 @@ What Denis already has: a devbox (small VM per branch, full app stack, Claude Co
 - **Who:** Docker. [isolation docs](https://docs.docker.com/ai/sandboxes/security/isolation/), [product page](https://www.docker.com/products/docker-sandboxes/) (details from search summaries; I did not read the full pages).
 - **What it catches or solves:** Agent needs to run containers (tests that use Docker) without privileged Docker-in-Docker.
 - **Numbers:** None found. Org-wide policy needs a separate paid Docker subscription. One reviewer called it experimental.
-- **Solo fit:** Possible this month if Denis's app stack uses Docker Compose. Same idea as entry 4, different packaging.
+- **Solo fit:** Possible this month if the maintainer's app stack uses Docker Compose. Same idea as entry 4, different packaging.
 - **Evidence:** Vendor docs.
 
 ### 6. Persistent microVM with checkpoint and restore (Fly Sprites)
@@ -53,7 +53,7 @@ What Denis already has: a devbox (small VM per branch, full app stack, Claude Co
 - **Who:** Fly.io. [Sprites for AI agents](https://fly.io/learn/sprites-for-ai-agents/), launch coverage by [Simon Willison](https://simonwillison.net/2026/Jan/9/sprites-dev/).
 - **What it catches or solves:** "Agent wrecked the environment" becomes a restore, not a rebuild. Fly argues ephemeral sandboxes are the wrong default for long-lived agent work (vendor opinion).
 - **Numbers:** $30 trial credit, hourly billing (Fly's own page).
-- **Solo fit:** Yes if Denis wants a cloud box instead of the home server. The home server can get the same effect with ZFS/btrfs snapshots or Lima snapshots before each run (ADDS: snapshot before every unattended run, restore on failure).
+- **Solo fit:** Yes if the maintainer wants a cloud box instead of the home server. The home server can get the same effect with ZFS/btrfs snapshots or Lima snapshots before each run (ADDS: snapshot before every unattended run, restore on failure).
 - **Evidence:** Vendor.
 
 ### 7. Hosted sandbox vendors compared: pick by GPU, persistence, start time
@@ -121,7 +121,7 @@ What Denis already has: a devbox (small VM per branch, full app stack, Claude Co
 - **Who:** Ona, [Ramp vs Stripe](https://ona.com/stories/ramp-stripe-background-agent-infrastructure) (vendor selling the alternative).
 - **What it catches or solves:** Overbuilding.
 - **Numbers:** None.
-- **Solo fit:** Denis already has the base (devbox plus server). The lesson: spend effort on image quality and verifiers, not on a new platform.
+- **Solo fit:** the maintainer already has the base (devbox plus server). The lesson: spend effort on image quality and verifiers, not on a new platform.
 - **Evidence:** Opinion.
 
 ---
@@ -133,7 +133,7 @@ What Denis already has: a devbox (small VM per branch, full app stack, Claude Co
 - **Who:** [Chirico, DEV Community](https://dev.to/augusto_chirico/claude-code-loves-worktrees-your-infrastructure-doesnt-kfi) (practitioner, one TypeScript monorepo with 5+ services); roundup in [Upsun](https://developer.upsun.com/posts/ai/git-worktrees-for-parallel-ai-coding-agents).
 - **What it catches or solves:** `EADDRINUSE` crashes; one agent's migration breaking another's code on a shared database. The author's offset hash can collide and is unchecked.
 - **Numbers:** Practitioners estimate overhead stays manageable to about 3 to 4 parallel tasks (anecdotal, one source). Author says skip worktrees for single-file changes or setup that takes longer than the feature.
-- **Solo fit:** Denis's VM-per-branch already avoids this entirely. Review-backtest is a Python tool; if it has no server or database, one clone per run is enough.
+- **Solo fit:** the maintainer's VM-per-branch already avoids this entirely. Review-backtest is a Python tool; if it has no server or database, one clone per run is enough.
 - **Evidence:** Opinion / practitioner.
 
 ### 16. Claude Code's own parallelism: about 5 local plus 5 to 10 cloud sessions, 10 to 20% thrown away
@@ -153,7 +153,7 @@ What Denis already has: a devbox (small VM per branch, full app stack, Claude Co
 - **Who:** Anthropic, [dev container docs](https://code.claude.com/docs/en/devcontainer).
 - **What it catches or solves:** The data-exfiltration leg when an issue, web page or dependency carries injected instructions.
 - **Numbers:** None.
-- **Solo fit:** Yes. Check Denis's devbox: does it hold a real GitHub token and the Claude login inside the VM? If yes, entry 4's placeholder-proxy fixes both.
+- **Solo fit:** Yes. Check the maintainer's devbox: does it hold a real GitHub token and the Claude login inside the VM? If yes, entry 4's placeholder-proxy fixes both.
 - **Evidence:** Vendor docs.
 
 ### 18. Network proxy with domain allowlist plus a git proxy that holds the real token
@@ -177,7 +177,7 @@ What Denis already has: a devbox (small VM per branch, full app stack, Claude Co
 - **Who:** Simon Willison, [post of 27 August 2026](https://simonwillison.net/2026/Aug/27/breaking-claude-code-opus-5-auto-mode), earlier [Living dangerously with Claude](https://simonwillison.net/2025/Oct/22/living-dangerously-with-claude/).
 - **What it catches or solves:** Choosing between auto mode and YOLO-in-a-sandbox for the overnight loop.
 - **Numbers:** About 80% success for the attack (as reported by Willison, not independently measured by me).
-- **Solo fit:** Yes. For a public open-source repo, the real inputs to worry about are issues and PR text from strangers. Rule: the overnight agent only reads issues written by Denis, or by labelled authors.
+- **Solo fit:** Yes. For a public open-source repo, the real inputs to worry about are issues and PR text from strangers. Rule: the overnight agent only reads issues written by the maintainer, or by labelled authors.
 - **Evidence:** Measured by a security researcher, reported.
 
 ### 21. The lethal trifecta: remove one leg
@@ -242,7 +242,7 @@ What Denis already has: a devbox (small VM per branch, full app stack, Claude Co
 
 ---
 
-## What would add to Denis's setup (short list)
+## What would add to the maintainer's setup (short list)
 
 1. Secret placeholders plus a host proxy and egress allowlist for the devbox (entries 4, 5, 17, 18). Largest safety gain.
 2. Nightly warm base image so a new branch box starts in seconds (entry 2).

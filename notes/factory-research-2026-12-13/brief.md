@@ -1,6 +1,6 @@
 # Research brief: running a 24/7 agent software factory on one subscription
 
-Goal: one developer (Denis, engineering manager, heavy Claude Code user) wants coding agents building his own open-source product (a "review backtest" tool, Python, GitHub) around the clock on a Claude subscription, with him only reviewing on his phone. Collect what companies and people are actually doing right now (2025-2026) so we can copy what works.
+Goal: one developer (an engineering manager and heavy Claude Code user) wants coding agents building their own open-source product (a "review backtest" tool, Python, GitHub) around the clock on a Claude subscription, with him only reviewing on his phone. Collect what companies and people are actually doing right now (2025-2026) so we can copy what works.
 
 Output: one markdown file at the path you are given. For each practice, one compact entry:
 

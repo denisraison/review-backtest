@@ -1,8 +1,8 @@
 # Backtest CLI and the Agent merge index
 
-Status: draft, 14 Dec. Each part reviewed by the EGM design, implementation-readiness and zoom-out reviewers (Part 1 also by one fresh agent before); fixes applied. **Approved by Denis, 14 Dec.**
+Status: draft, 14 Dec. Each part reviewed by the EGM design, implementation-readiness and zoom-out reviewers (Part 1 also by one fresh agent before); fixes applied. **Approved by the maintainer, 14 Dec.**
 
-One spec, three parts, built in order, each with its own check: **Part 1, the engine** (below, up to Tests), **Part 2, the Jev judge**, **Part 3, the Agent merge index**. Part 2 starts when Part 1 is merged; Part 3 starts when Denis has run Part 1's answer-key gates. Builds on [the brief](backtest-brief.md) and the answer-key results (in the private checks repo, never read by build agents).
+One spec, three parts, built in order, each with its own check: **Part 1, the engine** (below, up to Tests), **Part 2, the Jev judge**, **Part 3, the Agent merge index**. Part 2 starts when Part 1 is merged; Part 3 starts when the maintainer has run Part 1's answer-key gates. Builds on [the brief](backtest-brief.md) and the answer-key results (in the private checks repo, never read by build agents).
 
 ## Part 1: the engine
 
@@ -12,11 +12,11 @@ An engineering manager runs one command on their own laptop and, a few minutes l
 
 ### The check, from outside the model
 
-The build agent's done condition is the per-stage tests below, all passing with `go test ./...`. After the build, Denis runs three gates by hand; the agent never reads the keys:
+The build agent's done condition is the per-stage tests below, all passing with `go test ./...`. After the build, the maintainer runs three gates by hand; the agent never reads the keys:
 
 - **Answer keys:** the bad-merge calls agree with Sentry's and PostHog's keys on at least 45 of 50, unsure counted as wrong, and find at least 2 of every 3 bad PRs (an "always fine" judge scores about 45 of 50 here, so agreement alone proves little). Sentry is not held out for this judge: it was written knowing Sentry's misses. Cal.com is labelled the same way and is the held-out pass. Every disagreement with a key is read.
 - **Five public repos** run end to end and each report reads well on its own.
-- **Denis's own team:** before the run he writes down PRs he remembers being reverted or hotfixed; each must show as bad or unsure. Local only.
+- **A team the maintainer knows well:** before the run, the PRs remembered as reverted or hotfixed are written down; each must show as bad or unsure. Local only.
 
 ### Use
 
@@ -45,7 +45,7 @@ Each pure stage is a Go function from parsed input records (plain structs) to ou
 
 #### fetch
 
-Window: merged from as-of minus `months` calendar months up to the end of as-of (default today, UTC). One file per merge day; a saved day is reused except the as-of day, which may be partial and is always refetched. The query is the one in `spike/fetch.py` minus `closingIssuesReferences`, 25 per page (labels, branch name and the merge commit message are kept: they show who wrote the PR). Rate limit: when `remaining` drops under 400, sleep until reset and say so. Failed calls: up to 4 attempts on 502, 503, 504 and secondary rate limits (403 or 429 with `retry-after`), waiting `retry-after` seconds if given, else 2^attempt; then the stage fails (Denis, 14 Dec). Before fetching, one call checks the repo is readable. A future `--as-of` is a bad argument (exit 2), and so is `--months` outside 1 to 24 (Denis, 15 Dec). "As-of minus N months" at a month end lands on the last day of the shorter month (31 Aug minus 6 is 28 Feb). `version` is `dev` unless set at build time; the release Action and the module path wait for the product name. A day with more than 1000 merged PRs is split into halves of the day. Files over 100, or 30 reviews returned (the query cannot tell 30 from more; add `pageInfo` to reviews at the next fixture recording), are kept as fetched and the PR is flagged `truncated: true`; truncated PRs never pass a rule (they are not small anyway). `run.json`: `{"repo", "months", "as_of", "window_days": 14, "yes": 0.7, "no": 0.3, "version"}`.
+Window: merged from as-of minus `months` calendar months up to the end of as-of (default today, UTC). One file per merge day; a saved day is reused except the as-of day, which may be partial and is always refetched. The query is the one in `spike/fetch.py` minus `closingIssuesReferences`, 25 per page (labels, branch name and the merge commit message are kept: they show who wrote the PR). Rate limit: when `remaining` drops under 400, sleep until reset and say so. Failed calls: up to 4 attempts on 502, 503, 504 and secondary rate limits (403 or 429 with `retry-after`), waiting `retry-after` seconds if given, else 2^attempt; then the stage fails. Before fetching, one call checks the repo is readable. A future `--as-of` is a bad argument (exit 2), and so is `--months` outside 1 to 24. "As-of minus N months" at a month end lands on the last day of the shorter month (31 Aug minus 6 is 28 Feb). `version` is `dev` unless set at build time; the release Action and the module path wait for the product name. A day with more than 1000 merged PRs is split into halves of the day. Files over 100, or 30 reviews returned (the query cannot tell 30 from more; add `pageInfo` to reviews at the next fixture recording), are kept as fetched and the PR is flagged `truncated: true`; truncated PRs never pass a rule (they are not small anyway). `run.json`: `{"repo", "months", "as_of", "window_days": 14, "yes": 0.7, "no": 0.3, "version"}`.
 
 #### mentions
 
@@ -85,11 +85,11 @@ For each rule over eligible PRs: PRs passing, bad, unsure, fine; Wilson 95% uppe
 
 ### Code rules
 
-From Denis's global rules and this repo's `AGENTS.md`: plain structs and functions over data, no interfaces or types holding state unless a second implementation exists; side effects (network, files) only in `cmd/backtest` and `fetch`; early returns; errors returned to the caller with the stage named, never swallowed, no panics for bad input; comments only for workarounds, magic values and surprising defaults; standard library only, any new dependency flagged first. The spike is reference, not a base.
+From this repo's `AGENTS.md`: plain structs and functions over data, no interfaces or types holding state unless a second implementation exists; side effects (network, files) only in `cmd/backtest` and `fetch`; early returns; errors returned to the caller with the stage named, never swallowed, no panics for bad input; comments only for workarounds, magic values and surprising defaults; standard library only, any new dependency flagged first. The spike is reference, not a base.
 
 ### Tests
 
-Fixtures are recorded by hand by Denis with `scripts/record_fixtures` (a small Go command), never by the build agent: about 250 merged PRs per repo from Sentry and PostHog, trimmed to the fields `fetch` keeps, plus a dozen hand-built edge cases. Committed under `tests/fixtures/`, under 5 MB total. GitHub is faked by an `httptest` server that serves the recorded GraphQL pages, reached by setting `BACKTEST_GITHUB_URL`; that is the only fake. The spike stays Python as reference only.
+Fixtures are recorded by hand by the maintainer with `scripts/record_fixtures` (a small Go command), never by the build agent: about 250 merged PRs per repo from Sentry and PostHog, trimmed to the fields `fetch` keeps, plus a dozen hand-built edge cases. Committed under `tests/fixtures/`, under 5 MB total. GitHub is faked by an `httptest` server that serves the recorded GraphQL pages, reached by setting `BACKTEST_GITHUB_URL`; that is the only fake. The spike stays Python as reference only.
 
 Per-stage tests, each one behaviour, given / when / then:
 - mentions: a later PR naming `#A` 13 days after makes a pair; 15 days after does not; a `trunk-merge/` PR does not; a PR naming two PRs makes two pairs.
@@ -104,11 +104,11 @@ Per-stage tests, each one behaviour, given / when / then:
 
 ### Intent
 
-`run --judge jev` reads what B says about A with Jev, for Denis's paid audits and teams who choose it: fewer hard errors than the rule, and "unsure" instead of a guess. **It sends PR titles and descriptions to TypeSafe**, so it is never the default, the prompt says so, and `report.md` says so when used.
+`run --judge jev` reads what B says about A with Jev, for paid audits and teams who choose it: fewer hard errors than the rule, and "unsure" instead of a guess. **It sends PR titles and descriptions to TypeSafe**, so it is never the default, the prompt says so, and `report.md` says so when used.
 
 ### The check
 
-Cal.com's key is the pass gate (Sentry and PostHog are in-sample for both judges): at least 45 of 50 with unsure counted as wrong, and at least 2 of every 3 bad PRs found. Denis also reads every PR where Jev and the rule disagree on the three keys and decides which judge audits use. Run by Denis after the build. The agent's done condition is the tests below plus `go test ./...`.
+Cal.com's key is the pass gate (Sentry and PostHog are in-sample for both judges): at least 45 of 50 with unsure counted as wrong, and at least 2 of every 3 bad PRs found. The maintainer also reads every PR where Jev and the rule disagree on the three keys and decides which judge audits use. Run by the maintainer after the build. The agent's done condition is the tests below plus `go test ./...`.
 
 ### Behaviour
 
@@ -149,12 +149,12 @@ Part 1 over 30 to 40 public repos from mid-sized companies at launch (100 or mor
 
 - **Precision, pooled:** 100 bad calls drawn at random across all published repos are checked the way the answer keys were made (a judge reading GitHub, quotes verified by code). The share right is published.
 - **Misses, pooled:** 100 eligible PRs called fine, drawn at random across repos (with or without a mention), are checked the same way for any later revert or fix. The share missed is published, so readers see how much of a floor each rate is.
-- **Before the post:** Denis sends each named repo's numbers to its maintainers with a line on how to ask for a correction or removal.
+- **Before the post:** the maintainer sends each named repo's numbers to its maintainers with a line on how to ask for a correction or removal.
 - **Every number in `index.md`** is recomputed by a test from `index.json`.
 
 ### Behaviour
 
-- `backtest run-all repos.txt --as-of D [--months 6]` is a loop in `cmd/backtest`: one `run` per repo, in order, with the same as-of, reusing folders. `repos.txt` is one `owner/repo` per line, `#` comments and blank lines ignored. A failing repo is recorded in `run-all.json` with its error and the loop goes on; the exit code is 1 if any failed. The tool does not check the selection; Denis keeps the list (public repos with at least 300 merged PRs in the window and 20 to 300 people opening PRs, a stand-in for company size).
+- `backtest run-all repos.txt --as-of D [--months 6]` is a loop in `cmd/backtest`: one `run` per repo, in order, with the same as-of, reusing folders. `repos.txt` is one `owner/repo` per line, `#` comments and blank lines ignored. A failing repo is recorded in `run-all.json` with its error and the loop goes on; the exit code is 1 if any failed. The tool does not check the selection; the maintainer keeps the list (public repos with at least 300 merged PRs in the window and 20 to 300 people opening PRs, a stand-in for company size).
 - `backtest sample --as-of D --seed N repos.txt` (pure apart from file I/O) writes `index/sample-bad.json` and `index/sample-fine.json`: 100 entries each, drawn with `math/rand/v2` seeded by N, from published repos, each `{repo, pr, call, evidence_pair, b_title, sentence, pr_url, b_url}`. If fewer than 100 exist, it takes all and records `short: true`. The seed is in the file.
 - The check results come back as `index/checks.json`, written outside the tool: `{"sample_seed", "bad_right", "bad_of", "fine_missed", "fine_of", "excluded": {"owner/repo": "reason"}}`.
 - `backtest index repos.txt` is pure: it reads every listed repo's `results.json`, `run-all.json` and `checks.json`, and writes `index/index.json` and `index/index.md`. Pooled numbers are summed counts with Wilson recomputed. A repo is left out if it failed, is excluded in `checks.json`, or has fewer than 100 eligible PRs; every left-out repo is listed with its reason. With no `checks.json`, `index` writes nothing and exits 1 ("run the check first").

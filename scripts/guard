@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI runs main's copy of this script, never the PR's, so a branch cannot edit its own check.
 # usage: scripts/guard BASE [AUTHOR-LOGIN] [AUTHOR-ID]
-# Fails if anyone but Denis or Dependabot (matched by numeric id) changes a protected path,
+# Fails if anyone but the maintainer or Dependabot (matched by numeric id) changes a protected path,
 # or if a test that exists on BASE is removed.
 set -euo pipefail
 base=${1:-origin/main}
@@ -9,13 +9,13 @@ login=${2:-}
 id=${3:-}
 cd "$(git rev-parse --show-toplevel)"
 rc=0
-denis=1120484 dependabot=49699333
-# Only Denis changes these, on main: the spec and rules, the review rules, dependencies, the test inputs, the factory and CI.
+maintainer=1120484 dependabot=49699333
+# Only the maintainer changes these, on main: the spec and rules, the review rules, dependencies, the test inputs, the factory and CI.
 protected='^(docs/specs/|docs/(tasks|worker)\.md$|(AGENTS|REVIEW|SECURITY|README)\.md$|\.claude/|flake\.(nix|lock)$|go\.(mod|sum)$|scripts/|tests/fixtures/|notes/|\.github/)'
 # --no-renames: a renamed protected file shows as a delete of the old path, not only the new one.
 bad=$(git diff --no-renames --name-only "$base"...HEAD | grep -E "$protected" || true)
 if [ -z "$bad" ]; then echo "ok   no protected path changed"
-elif [[ $id == "$denis" || $id == "$dependabot" ]]; then echo "note protected paths changed by $login, for Denis to read:"; sed 's/^/  /' <<<"$bad"
+elif [[ $id == "$maintainer" || $id == "$dependabot" ]]; then echo "note protected paths changed by $login, for the maintainer to read:"; sed 's/^/  /' <<<"$bad"
 else echo "FAIL protected paths changed by ${login:-an unknown author} (id ${id:-none}):"; sed 's/^/  /' <<<"$bad"; rc=1; fi
 # No test function that exists on base may disappear.
 gone=$(comm -23 \

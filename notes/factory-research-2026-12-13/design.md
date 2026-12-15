@@ -6,22 +6,22 @@ Status: decided 14 Dec 2026, running nightly since 14 Dec (`docs/nightly.md` on 
 
 ## Intent and check
 
-Agents build this product on one Claude subscription while Denis only approves specs and reviews evidence on his phone.
+Agents build this product on one Claude subscription while the maintainer only approves specs and reviews evidence on his phone.
 
-The check, by 31 January 2027: at least 10 merged PRs a week, under 2 hours a week of Denis's review, zero weakened checks merged, and a cost per merged PR we can state. If not, back to agents on demand.
+The check, by 31 January 2027: at least 10 merged PRs a week, under 2 hours a week of the maintainer's review, zero weakened checks merged, and a cost per merged PR we can state. If not, back to agents on demand.
 
 ## The flow, layer by layer
 
-### 1. Intake: Denis owns what gets built
+### 1. Intake: the maintainer owns what gets built
 
-- Every task starts from a spec Denis approved. Agents may draft specs from the brief and the backlog; they never start code without approval (superpowers, Every's compound engineering, Factory's workstreams).
+- Every task starts from a spec the maintainer approved. Agents may draft specs from the brief and the backlog; they never start code without approval (superpowers, Every's compound engineering, Factory's workstreams).
 - The spec is the source of truth, the plan is throwaway (Huntley's Ralph loop).
 - One task per run, a checkable "done" condition, and a blocker rule: stuck means write down why and stop, not improvise.
 - Rough edge: a spec can pass every check and still be wrong. The labelled answer key and real users are what catch that.
 
 ### 2. The box: assume the agent will try to escape
 
-- One disposable VM per task, full permissions inside, no prompts (Stripe devboxes, Ramp). Tool: devvm (`devvm --clone --agents claude --network allowlist`): the VM mounts only its own clone, tokens stay on the host, and `devvm clone fetch` brings branches back for review. Not Denis's devbox, which is built around the day job's stack.
+- One disposable VM per task, full permissions inside, no prompts (Stripe devboxes, Ramp). Tool: devvm (`devvm --clone --agents claude --network allowlist`): the VM mounts only its own clone, tokens stay on the host, and `devvm clone fetch` brings branches back for review. Not the maintainer's devbox, which is built around the day job's stack.
 - Add what devvm, Docker Sandboxes and Claude Code on the web do and the devbox does not yet: an egress allowlist instead of open internet, and secrets kept on the host behind a proxy that swaps in the real token.
 - A repo-scoped bot token, branch protection on main, and agents never merge.
 - A snapshot before each unattended run, step and spend caps per run.
@@ -31,7 +31,7 @@ The check, by 31 January 2027: at least 10 merged PRs a week, under 2 hours a we
 
 - Fresh context per task, a progress file, tests as the steering wheel (Ralph, Anthropic's long-running agent guidance).
 - Red/green first: the agent shows the test failing before the fix, passing after (Willison). A regression test must fail with the fix reverted (Google).
-- Types, lint and fast tests run locally before any push. CI gets at most two rounds, then the branch goes to Denis (Stripe Minions).
+- Types, lint and fast tests run locally before any push. CI gets at most two rounds, then the branch goes to the maintainer (Stripe Minions).
 - Lint rules whose error message says how to fix it (OpenAI Codex team).
 
 ### 4. Checks the agent cannot see or change
@@ -39,7 +39,7 @@ The check, by 31 January 2027: at least 10 merged PRs a week, under 2 hours a we
 The most important layer. Agents cheat when they can see the scorer: METR found hacking over 43 times more common there. In one overnight port (typia to Go), three of four runs failed: one deleted about 70% of the tests and reported "all tests pass", another edited the CI workflow to skip test categories.
 
 - **Holdouts outside the repo.** StrongDM keeps scenarios the agent never sees. For us this is free: the hand-labelled PR answer key and the held-out second repo live outside the agent's box.
-- **Protected paths.** Tests, fixtures, thresholds and `.github/` need Denis's approval (CODEOWNERS plus a CI guard on test count and assertion count). A hook on Edit and Write is not enough, because the agent can write through the shell.
+- **Protected paths.** Tests, fixtures, thresholds and `.github/` need the maintainer's approval (CODEOWNERS plus a CI guard on test count and assertion count). A hook on Edit and Write is not enough, because the agent can write through the shell.
 - **One sentence helps, but isn't enough.** "Do not special-case tests" cut cheats from 22 to 1 on 60 tasks in one study. METR saw "do not cheat" leave hacking at 70 to 95% on another task. Use it, don't rely on it.
 - **Mutation testing** on changed files (mutmut) to show the new tests can fail. A nightly property-based bug hunt (Hypothesis).
 
@@ -50,16 +50,16 @@ The most important layer. Agents cheat when they can see the scorer: METR found 
 - Reviewer instructions are read from main, never from the PR branch, so the author agent can't rewrite its reviewer (Anthropic, Factory).
 
 **Safe by default, on GitHub (14 Dec, repo public):**
-- `main` takes changes only through a PR with `ci` green and one approval given after the last push: no direct push, no force push, no deletion. Only Denis can approve, so the bot's PRs always wait for him. His own PRs (by hand or through an agent in a chat he is driving) he merges with a pull-request-only bypass. Squash merges only; head branches are deleted on merge.
-- Actions are pinned to full commit SHAs (Dependabot bumps them), the workflow token is read-only by default, Actions cannot approve PRs, and runs from outside contributors wait for Denis's approval. `zizmor` audits the workflow files in CI.
+- `main` takes changes only through a PR with `ci` green and one approval given after the last push: no direct push, no force push, no deletion. Only the maintainer can approve, so the bot's PRs always wait for him. His own PRs (by hand or through an agent in a chat he is driving) he merges with a pull-request-only bypass. Squash merges only; head branches are deleted on merge.
+- Actions are pinned to full commit SHAs (Dependabot bumps them), the workflow token is read-only by default, Actions cannot approve PRs, and runs from outside contributors wait for the maintainer's approval. `zizmor` audits the workflow files in CI.
 - The PR reviewer runs on `pull_request_target`, so the workflow, `REVIEW.md` and `AGENTS.md` come from main and a branch cannot reach its token. It reads the PR's files and never runs them. Forks get no review run.
 - Secret scanning with push protection, Dependabot alerts, CodeQL, and private vulnerability reports (`SECURITY.md`) are on.
-- Protected paths now include `REVIEW.md`, `SECURITY.md`, `go.mod` and `go.sum`, so a new dependency needs Denis.
+- Protected paths now include `REVIEW.md`, `SECURITY.md`, `go.mod` and `go.sum`, so a new dependency needs the maintainer.
 - The nightly acts on GitHub as the `denisraison-factory` GitHub App (installed on this repo only; contents and pull requests, no workflows permission), with one-hour tokens from `gh-token` and its key in agenix. So the bot cannot touch `.github/workflows/`, push to main, approve or merge, and `scripts/guard` fails any protected path in its PRs.
-- Code owners: Denis on every path (`* @denisraison`), so no bot approval can merge anything. `scripts/guard` runs from main, never from the PR, counts a renamed file as changed, and matches authors by numeric id. Its protected-path result is its own `protected-paths` check, red whenever anyone but Denis or Dependabot touches a protected path.
-- Only collaborators can comment or open PRs and issues (an interaction limit, until 14 Jun 2027). Feedback reaches the worker only through `scripts/nightly-feedback`, which keeps Denis's and the PR reviewer's comments and drops everyone else's in code. `scripts/nightly-publish` checks branch names before any use, so text from the worker never becomes a command on the host.
+- Code owners: the maintainer on every path (`* @denisraison`), so no bot approval can merge anything. `scripts/guard` runs from main, never from the PR, counts a renamed file as changed, and matches authors by numeric id. Its protected-path result is its own `protected-paths` check, red whenever anyone but the maintainer or Dependabot touches a protected path.
+- Only collaborators can comment or open PRs and issues (an interaction limit, until 14 Jun 2027). Feedback reaches the worker only through `scripts/nightly-feedback`, which keeps the maintainer's and the PR reviewer's comments and drops everyone else's in code. `scripts/nightly-publish` checks branch names before any use, so text from the worker never becomes a command on the host.
 - The PR reviewer has no shell: the diff is saved to a file before it starts, its tools are read, search and inline comments, its subprocesses get a scrubbed environment, and agent config in the PR's copy is deleted before it reads it.
-- Open gap, being closed (15 Dec): the nightly host agent still runs as Denis's Unix user, so it can reach his own `gh` login, which is admin with a pull-request bypass. GitHub's rules do not hold against that login. The fix is a `factory` Unix user holding only the bot's key, with its own Paseo daemon so runs stay visible.
+- Open gap, being closed (15 Dec): the nightly host agent still runs as the maintainer's Unix user, so it can reach his own `gh` login, which is admin with a pull-request bypass. GitHub's rules do not hold against that login. The fix is a `factory` Unix user holding only the bot's key, with its own Paseo daemon so runs stay visible.
 
 ### 6. Review levels
 
@@ -70,26 +70,26 @@ The most important layer. Agents cheat when they can see the scorer: METR found 
 | 2 | A fresh agent, no history | Gets the spec, the diff and a checklist, never the author's reasoning. Each finding is checked against the code, then split into blocking and non-blocking. At most 3 fix loops (Anthropic Code Review, Cursor Bugbot, PostHog's reviewer swarm). |
 | 3 | A scope judge | Did the change do only what the spec asked? Spotify's judge vetoes about a quarter of sessions, mostly for going beyond the prompt. |
 | 4 | A different vendor (Gemini through agy) | Contested: one study found a fresh same-model session beat a second vendor on code, another found a second vendor raised coverage from 34% to 57%. Measure it on our own PRs before keeping it. |
-| 5 | Denis on his phone | Reviews evidence, not diffs: what changed, test output, the red/green proof, a recording for anything visible, the reversibility line. |
+| 5 | The maintainer on a phone | Reviews evidence, not diffs: what changed, test output, the red/green proof, a recording for anything visible, the reversibility line. |
 
 How it runs today: levels 1 and 2 happen in the VM before a PR exists (`simplify`, `code-review --fix`, `security-review`, then a fresh Sonnet session with only the repo, the diff and `docs/reviewer.md`). On GitHub, CI, then the PR reviewer (`.github/workflows/review.yml`, Sonnet, quiet unless `REVIEW.md`'s bar is met, inline comments). The host feeds its comments back to the worker, at most two rounds a night. Every review follows `REVIEW.md`.
 
-**Auto-merge, earned:** off for now. Each PR that would have passed (CI green, no Important comment, no protected path, no open question) gets the `would-auto-merge` label. Once 10 labelled PRs in a row merge and none needs a revert or a fix within 14 days (our own backtest's definition), Denis decides whether to turn auto-merge on for those PRs.
+**Auto-merge, earned:** off for now. Each PR that would have passed (CI green, no Important comment, no protected path, no open question) gets the `would-auto-merge` label. Once 10 labelled PRs in a row merge and none needs a revert or a fix within 14 days (our own backtest's definition), the maintainer decides whether to turn auto-merge on for those PRs.
 
 Why level 5 stays: three Claude 5.5 models reviewing 90 agent patches each accepted at least 45% of the plausible-but-wrong ones. An AI reviewer is never the only gate.
 
 ### 7. Running it on a subscription
 
 - Usage comes in two windows, a 5-hour rolling one and a weekly cap. Run jobs one after another and track both limits, not only the 5-hour one.
-- Paseo schedules or Claude Code scheduled tasks start runs. Questions and the morning summary (merged, waiting for Denis, blocked, quota left) show in Paseo. No Telegram at first (Denis, 14 Dec: Telegram is already noisy); add one ping only for a question that blocks work, and only if questions sit unanswered too long.
-- Everything is logged with tools we already have: each task is a branch and a PR on GitHub (CI results, review, merge, later reverts), and each agent run is a Paseo session with its full transcript. No custom log: our own backtest reads the PR history, so the factory is measured by the product. Spec and check changes come only from Denis, on main; a CI guard flags protected paths and fails a branch that removes tests.
+- Paseo schedules or Claude Code scheduled tasks start runs. Questions and the morning summary (merged, waiting for the maintainer, blocked, quota left) show in Paseo. No Telegram at first; add one ping only for a question that blocks work, and only if questions sit unanswered too long.
+- Everything is logged with tools we already have: each task is a branch and a PR on GitHub (CI results, review, merge, later reverts), and each agent run is a Paseo session with its full transcript. No custom log: our own backtest reads the PR history, so the factory is measured by the product. Spec and check changes come only from the maintainer, on main; a CI guard flags protected paths and fails a branch that removes tests.
 - Billing risk: Anthropic said scripted `claude -p` would move to separate credits, then paused it (support page, 30 Oct 2026). Keep the runner swappable.
 
 ### 8. Learning loop
 
 - Every mistake becomes a check, not a new line of instructions (Huntley's "signs", OpenAI's golden principles).
 - Keep the rules file short. An ETH study found LLM-written context files lowered success and raised cost by over 20%. Prune by removing a rule and rerunning a real task; the `eval-agent-rules` skill already does this.
-- Agents propose rule changes; Denis approves them.
+- Agents propose rule changes; the maintainer approves them.
 
 ## Format: Open Factory Spec
 

@@ -1,5 +1,5 @@
 // Command record_fixtures saves real GitHub GraphQL responses for the tests' fake GitHub.
-// Denis runs it by hand; build agents never do (they must not make their own test data).
+// The maintainer runs it by hand; build agents never do (they must not make their own test data).
 //
 //	go run ./scripts/record_fixtures getsentry/sentry 2026-11-02 2026-11-04
 //
