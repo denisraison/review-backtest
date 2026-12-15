@@ -58,6 +58,8 @@ git push -q devvm main:main
 fb=$(mktemp -d)
 feedback "$fb"
 tar -C "$fb" -cf - . | ssh devvm-review-backtest 'rm -rf /tmp/feedback && mkdir -p /tmp/feedback && tar -C /tmp/feedback -xf -'
+# $PWD expands here on purpose: the VM sees the repo at the same path.
+# shellcheck disable=SC2029
 ssh devvm-review-backtest "cd '$PWD' && timeout 3h claude -p \"\$(cat docs/worker.md)\" --permission-mode bypassPermissions --output-format stream-json --verbose" > "$log"
 git fetch -q devvm '+refs/heads/task/*:refs/remotes/devvm/task/*'
 publish
