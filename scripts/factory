@@ -19,10 +19,18 @@ GH_TOKEN=$(gh-token generate -i 6207714 -l 192707773 -k /run/agenix/factory-gith
 export GH_TOKEN
 trap 'gh api -X DELETE installation/token >/dev/null 2>&1 || true' EXIT
 
-# Comments since the PR's last push, from the maintainer anywhere and the reviewer on the latest commit.
+# When the bot last spoke on an issue or PR (it posts a summary after every piece of work), or "".
+bot_said() { # <number>
+  gh api --paginate "repos/$repo/issues/$1/comments" --jq "[.[] | select(.user.id == $factory) | .created_at] | max // \"\""
+}
+
+# Feedback since the PR's last push and the bot's last word: the maintainer anywhere, the reviewer
+# on the latest commit.
 pr_feedback() { # <pr> <head-sha>
-  local since
+  local since bot
   since=$(gh api "repos/$repo/commits/$2" --jq .commit.committer.date)
+  bot=$(bot_said "$1")
+  [[ $bot < $since ]] || since=$bot
   gh api --paginate "repos/$repo/issues/$1/comments" --jq ".[] | select(.created_at > \"$since\")
     | select(.user.id == $maintainer or .user.id == $reviewer) | \"### \(.user.login)\n\n\(.body)\n\""
   gh api --paginate "repos/$repo/pulls/$1/comments" --jq ".[] | select(.created_at > \"$since\")
@@ -58,11 +66,17 @@ if [ -f "$current" ]; then
     exit 0
   fi
   publish
+  # The summary marks the bot's last word, so the same feedback never starts the work twice.
+  gh issue comment "$n" --repo "$repo" --body "$(ssh "$vm" 'cat /tmp/task-summary.md 2>/dev/null' || true; printf '\n(factory: finished)\n')" >/dev/null
   if ssh "$vm" test -s /tmp/task-decision.md; then
-    gh issue comment "$n" --repo "$repo" --body "$(printf 'Needs a decision, @denisraison:\n\n'; ssh "$vm" cat /tmp/task-decision.md)"
+    gh issue comment "$n" --repo "$repo" --body "$(printf 'Needs a decision, @denisraison:\n\n'; ssh "$vm" cat /tmp/task-decision.md)" >/dev/null
     gh issue edit "$n" --repo "$repo" --add-label needs-decision >/dev/null
   fi
-  [ "$kind" != issue ] || gh issue edit "$n" --repo "$repo" --remove-label building >/dev/null
+  # Done with the issue unless it waits on a decision; the PR carries any further feedback.
+  if [ "$kind" = issue ]; then
+    gh issue edit "$n" --repo "$repo" --remove-label building >/dev/null
+    ssh "$vm" test -s /tmp/task-decision.md || gh issue edit "$n" --repo "$repo" --remove-label ready >/dev/null
+  fi
   paseo terminal kill "$term" >/dev/null 2>&1 || true
   rm -f "$current"
   devvm stop --no-input >/dev/null
@@ -81,24 +95,33 @@ done < <(gh api "repos/$repo/pulls?state=open&per_page=100" --jq ".[]
   | select(.user.id == $factory and .head.repo.full_name == \"$repo\" and (.head.ref | test(\"$task\")))
   | [.number, .head.ref, .head.sha] | @tsv")
 if [ -z "$kind" ]; then
-  while read -r issue; do
+  while read -r issue waiting; do
     open=$(gh api "repos/$repo/issues/$issue/dependencies/blocked_by" --jq '[.[] | select(.state == "open")] | length')
     [ "$open" -eq 0 ] || continue
+    # Waiting on a decision: only once the maintainer has answered after the bot's question.
+    if [ "$waiting" = true ]; then
+      answered=$(gh api --paginate "repos/$repo/issues/$issue/comments" --jq "[.[] | select(.user.id == $maintainer) | .created_at] | max // \"\"")
+      [[ $answered > $(bot_said "$issue") ]] || continue
+    fi
     kind=issue n=$issue
     brief=$(gh api "repos/$repo/issues/$issue" --jq '"# Issue \(.number): \(.title)\n\nBuild this on a branch named task/\(.number)-<short-name>.\n\n\(.body)\n"')
+    # The conversation so far: the bot's questions and the maintainer's answers.
+    brief+=$'\n'$(gh api --paginate "repos/$repo/issues/$issue/comments" --jq ".[] | select(.user.id == $maintainer or .user.id == $factory)
+      | \"### \\(.user.login)\n\n\\(.body)\n\"")
     break
   done < <(gh api "repos/$repo/issues?state=open&labels=ready&sort=created&direction=asc&per_page=100" --jq ".[]
     | select(.pull_request == null and (.user.id == $maintainer or .user.id == $factory))
-    | select([.labels[].name] | index(\"building\") == null and index(\"needs-decision\") == null) | .number")
+    | select([.labels[].name] | index(\"building\") == null)
+    | \"\\(.number) \\([.labels[].name] | index(\"needs-decision\") != null)\"")
 fi
 [ -n "$kind" ] || exit 0
 
 # Start it: fresh main and the brief in the VM, then Claude in a Paseo terminal.
 devvm host --no-input >/dev/null
 git push -q devvm main:main
-printf '%s\n' "$brief" | ssh "$vm" 'rm -f /tmp/task-done /tmp/task-decision.md && cat > /tmp/task.md'
+printf '%s\n' "$brief" | ssh "$vm" 'rm -f /tmp/task-done /tmp/task-decision.md /tmp/task-summary.md && cat > /tmp/task.md'
 [ "$kind" != issue ] || gh issue edit "$n" --repo "$repo" --add-label building >/dev/null
-[ "$kind" != pr ] || gh pr edit "$n" --repo "$repo" --remove-label needs-decision >/dev/null 2>&1 || true
+gh issue edit "$n" --repo "$repo" --remove-label needs-decision >/dev/null 2>&1 || true
 term=$(paseo terminal create --cwd "$PWD" --name "$kind $n" --json | jq -r .id)
 paseo terminal send-keys --literal "$term" "ssh -t $vm 'cd $PWD && claude --dangerously-skip-permissions \"\$(cat docs/worker.md)\"'"
 paseo terminal send-keys "$term" Enter

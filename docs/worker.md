@@ -9,4 +9,4 @@ You work inside this repo's devvm VM, with no GitHub access, in a Paseo terminal
 5. Check: `nix develop -c bash -c 'test -z "$(gofmt -l . | grep -v ^.cache/)" && go vet ./... && go test -count=1 ./... && scripts/guard main'`. The guard fails if you change a protected path or remove a test; never do either to get green.
 6. Commit, run the `code-review` skill at `high` with `--fix` against main, fix what it finds, rerun the check.
 7. The commit body is the PR body: what changed, the tests added, the check's last lines, what the review found, and "Decisions made". Conventional Commits, no attribution lines.
-8. Finish with `touch /tmp/task-done`. The host publishes your branch within 5 minutes.
+8. Write `/tmp/task-summary.md`: two or three lines on what you did, or why you changed nothing. The host posts it on the issue or PR. Then `touch /tmp/task-done`; the host publishes your branch within 5 minutes.
