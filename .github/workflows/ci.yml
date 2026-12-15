@@ -28,12 +28,35 @@ jobs:
         run: go vet ./...
       - name: go test
         run: go test -count=1 ./...
-      - name: guard
+      # main's copy of the guard, not the PR's. Exit 3 (protected paths) is the protected-paths job's.
+      - name: no test removed
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-        run: scripts/guard "origin/$BASE_REF" "$PR_AUTHOR"
+          PR_AUTHOR_ID: ${{ github.event.pull_request.user.id }}
+        run: |
+          git show "origin/$BASE_REF:scripts/guard" > "$RUNNER_TEMP/guard"
+          bash "$RUNNER_TEMP/guard" "origin/$BASE_REF" "$PR_AUTHOR" "$PR_AUTHOR_ID" || [ $? -eq 3 ]
+  protected-paths:
+    # Red when anyone but Denis or Dependabot changes a protected path. Not a required check:
+    # code owners (Denis on every path) block the merge; this makes the change impossible to miss.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: protected paths
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_AUTHOR_ID: ${{ github.event.pull_request.user.id }}
+        run: |
+          git show "origin/$BASE_REF:scripts/guard" > "$RUNNER_TEMP/guard"
+          bash "$RUNNER_TEMP/guard" "origin/$BASE_REF" "$PR_AUTHOR" "$PR_AUTHOR_ID"
   workflows:
     # Audits the workflow files themselves for security holes.
     runs-on: ubuntu-latest

@@ -1,4 +1,6 @@
-# Only Denis approves changes to the spec, the rules, the test inputs and CI.
+# Every path needs Denis's review, so no bot approval can merge anything. The lines below name
+# the protected paths on their own for readers; scripts/guard lists the same set.
+* @denisraison
 /docs/specs/ @denisraison
 /docs/factory.md @denisraison
 /docs/tasks.md @denisraison
