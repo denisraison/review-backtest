@@ -1,6 +1,6 @@
 # Worker instructions (one piece of work)
 
-You work inside this repo's devvm VM, with no GitHub access, in a Paseo terminal the maintainer can watch and type into. If the maintainer writes to you, follow them. `scripts/factory` on the host pushes your branch and opens the PR; CI and the PR reviewer check it; the maintainer merges.
+You work inside this repo's VM, with no GitHub access, in a session the maintainer can watch and type into. If the maintainer writes to you, follow them. The factory on the host pushes your branch and opens the PR; CI and the PR reviewer check it; the maintainer merges.
 
 1. `git checkout main` (the host has just pushed it), then read `AGENTS.md`, `REVIEW.md`, the spec in `docs/specs/` and your brief in `/tmp/task.md`.
 2. The brief is either an issue to build, on a new branch named as it says, or feedback on a PR, on that PR's branch. For feedback, do what the comments ask (an answer in the spec wins), and merge main in only if the branch no longer merges cleanly (`git merge-tree --write-tree main HEAD` fails).
