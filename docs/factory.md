@@ -54,7 +54,10 @@ The most important layer. Agents cheat when they can see the scorer: METR found 
 - Secret scanning with push protection, Dependabot alerts, CodeQL, and private vulnerability reports (`SECURITY.md`) are on.
 - Protected paths now include `REVIEW.md`, `SECURITY.md`, `go.mod` and `go.sum`, so a new dependency needs Denis.
 - The nightly acts on GitHub as the `denisraison-factory` GitHub App (installed on this repo only; contents and pull requests, no workflows permission), with one-hour tokens from `gh-token` and its key in agenix. So the bot cannot touch `.github/workflows/`, push to main, approve or merge, and `scripts/guard` fails any protected path in its PRs.
-- Known gap: the host agent runs as Denis's Unix user, so it could still reach his own `gh` login on this machine. `docs/nightly.md` forbids it and GitHub's rules hold against that login too; a separate Unix user for the factory would close it.
+- Code owners: Denis on every path (`* @denisraison`), so no bot approval can merge anything. `scripts/guard` runs from main, never from the PR, counts a renamed file as changed, and matches authors by numeric id. Its protected-path result is its own `protected-paths` check, red whenever anyone but Denis or Dependabot touches a protected path.
+- Only collaborators can comment or open PRs and issues (an interaction limit, until 14 Jun 2027). Feedback reaches the worker only through `scripts/nightly-feedback`, which keeps Denis's and the PR reviewer's comments and drops everyone else's in code. `scripts/nightly-publish` checks branch names before any use, so text from the worker never becomes a command on the host.
+- The PR reviewer has no shell: the diff is saved to a file before it starts, its tools are read, search and inline comments, its subprocesses get a scrubbed environment, and agent config in the PR's copy is deleted before it reads it.
+- Open gap, being closed (15 Dec): the nightly host agent still runs as Denis's Unix user, so it can reach his own `gh` login, which is admin with a pull-request bypass. GitHub's rules do not hold against that login. The fix is a `factory` Unix user holding only the bot's key, with its own Paseo daemon so runs stay visible.
 
 ### 6. Review levels
 
