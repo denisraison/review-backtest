@@ -31,7 +31,8 @@ trap 'gh api -X DELETE installation/token >/dev/null 2>&1 || true' EXIT
 
 # When the bot last spoke on an issue or PR (it posts a summary after every piece of work), or "".
 bot_said() { # <number>
-  gh api --paginate "repos/$repo/issues/$1/comments" --jq "[.[] | select(.user.id == $factory) | .created_at] | max // \"\""
+  # --paginate runs the filter once per page, so take the latest across pages.
+  gh api --paginate "repos/$repo/issues/$1/comments" --jq ".[] | select(.user.id == $factory) | .created_at" | sort | tail -1
 }
 
 # Feedback since the PR's last push and the bot's last word: the maintainer anywhere, the reviewer
@@ -110,7 +111,7 @@ if [ -z "$kind" ]; then
     [ "$open" -eq 0 ] || continue
     # Waiting on a decision: only once the maintainer has answered after the bot's question.
     if [ "$waiting" = true ]; then
-      answered=$(gh api --paginate "repos/$repo/issues/$issue/comments" --jq "[.[] | select(.user.id == $maintainer) | .created_at] | max // \"\"")
+      answered=$(gh api --paginate "repos/$repo/issues/$issue/comments" --jq ".[] | select(.user.id == $maintainer) | .created_at" | sort | tail -1)
       [[ $answered > $(bot_said "$issue") ]] || continue
     fi
     kind=issue n=$issue
