@@ -21,9 +21,10 @@ const (
 )
 
 // The spike's fetch query minus closingIssuesReferences. The fixtures were recorded with it.
-const searchQuery = `query($q:String!,$after:String){
+// Page sizes come from the constants, so the truncated flag (node.go) always matches the query.
+var searchQuery = fmt.Sprintf(`query($q:String!,$after:String){
  rateLimit{cost remaining}
- search(query:$q,type:ISSUE,first:25,after:$after){
+ search(query:$q,type:ISSUE,first:%d,after:$after){
   issueCount pageInfo{hasNextPage endCursor}
   nodes{... on PullRequest{
    number title url createdAt mergedAt isDraft additions deletions changedFiles headRefName
@@ -31,11 +32,11 @@ const searchQuery = `query($q:String!,$after:String){
    mergedBy{login}
    labels(first:10){nodes{name}}
    files(first:100){pageInfo{hasNextPage} nodes{path}}
-   reviews(first:30){nodes{author{login} submittedAt state}}
+   reviews(first:%d){nodes{author{login} submittedAt state}}
    ready: timelineItems(itemTypes:[READY_FOR_REVIEW_EVENT,CONVERT_TO_DRAFT_EVENT],first:10){nodes{__typename ... on ReadyForReviewEvent{createdAt} ... on ConvertToDraftEvent{createdAt}}}
    commits(last:1){nodes{commit{statusCheckRollup{state}}}}
    mergeCommit{messageBody}
-  }}}}`
+  }}}}`, pageSize, maxReviews)
 
 const preflightQuery = `query($owner:String!,$name:String!,$q:String!){
  rateLimit{cost remaining}

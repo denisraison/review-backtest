@@ -182,7 +182,7 @@ Research date 2026-12-13. Primary sources fetched and read unless marked "snippe
 - **Who:** https://arxiv.org/abs/2602.11988 ; https://openai.com/index/harness-engineering/ ; Addy Osmani, https://addyosmani.com/blog/audit-your-agent-files/
 - **Solves:** Rules bloat, self-written rules that quietly make things worse.
 - **Numbers:** Over 20% extra cost (paper). Osmani cites: 42% of 100 repos show context bloat; Anthropic removed over 80% of Claude Code's system prompt for Claude 5 models with no measurable loss on internal evals (his claim; evals not public, I did not verify the Anthropic side). About 9% of byte-identical reruns changed outcome.
-- **Solo fit:** Yes. Risk to Denis: agents that rewrite their own rules will inflate the file; gate rule changes by human review.
+- **Solo fit:** Yes. Risk to the maintainer: agents that rewrite their own rules will inflate the file; gate rule changes by human review.
 - **Evidence:** Measured (paper), plus reported.
 
 ### 23. Prune rules by removing them and rerunning a real task
@@ -190,7 +190,7 @@ Research date 2026-12-13. Primary sources fetched and read unless marked "snippe
 - **Who:** Osmani audit post (above). Smaller practitioner posts (snippet only): https://flaviocopes.com/prune-agents-md.md
 - **Solves:** Rule bloat, no evidence a rule works.
 - **Numbers:** See 22. A claimed 60 to 70% compliance for files over 200 lines is from community benchmarks I could not verify; ignore it.
-- **Solo fit:** Yes. Denis already has an eval-agent-rules skill that does this.
+- **Solo fit:** Yes. The maintainer already has an eval-agent-rules skill that does this.
 - **Evidence:** Opinion plus small studies.
 
 ### 24. Scheduled gardening agents: cleanup, doc gardening, quality grades
@@ -214,7 +214,7 @@ Research date 2026-12-13. Primary sources fetched and read unless marked "snippe
 ## F. What else a 24/7 factory needs
 
 ### 26. Open-source AI contribution policy and disclosure
-- **Practice:** Ghostty requires disclosure of all AI use naming the tool, human involvement, and a vouch system for new contributors. Motivation was volume of unqualified AI contributions, not anti-AI stance. Copied by other projects. Relevant because Denis's own repo will receive agent-written PRs and may receive others'.
+- **Practice:** Ghostty requires disclosure of all AI use naming the tool, human involvement, and a vouch system for new contributors. Motivation was volume of unqualified AI contributions, not anti-AI stance. Copied by other projects. Relevant because the maintainer's own repo will receive agent-written PRs and may receive others'.
 - **Who:** https://raw.githubusercontent.com/ghostty-org/ghostty/main/AI_POLICY.md (snippet only), pretix copy https://docs.pretix.eu/dev/development/contribution/ai.html
 - **Solo fit:** Yes, one file.
 - **Evidence:** Policy, in production.
@@ -226,7 +226,7 @@ Research date 2026-12-13. Primary sources fetched and read unless marked "snippe
 ## Safety notes seen across sources
 - Huntley: the loop runs with permissions skipped, so the sandbox is the only security boundary; give it only the keys it needs.
 - GitHub: read-only default and network isolation against prompt injection.
-- Carlini: the agent killed its own loop with `pkill -9 bash`. (Denis's memory already notes never to pkill by pattern.)
+- Carlini: the agent killed its own loop with `pkill -9 bash`. (the maintainer's memory already notes never to pkill by pattern.)
 
 ## Gaps (nobody seems to have solved)
 1. **Scheduling around subscription weekly limits.** Sources explain the 5-hour and weekly caps and cap flags, but none shows a controller that paces unattended work to a weekly budget or degrades gracefully (cheaper model, fewer tasks) as it runs down.

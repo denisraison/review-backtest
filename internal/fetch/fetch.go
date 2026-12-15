@@ -27,12 +27,20 @@ type Config struct {
 	Sleep    func(time.Duration)
 }
 
+// The judge stage's settings, recorded in run.json so a later run with other settings
+// is refused instead of mixing results (spec, Part 1, fetch).
+const (
+	judgeWindowDays = 14
+	judgeYes        = 0.7
+	judgeNo         = 0.3
+)
+
 // Run writes run.json and prs/YYYY-MM-DD.json into cfg.Dir. A saved day is kept,
 // except the as-of day, which may have been partial.
 func Run(cfg Config) error {
 	settings := record.Run{
 		Repo: cfg.Repo, Months: cfg.Months, AsOf: cfg.AsOf.Format(time.DateOnly),
-		WindowDays: 14, Yes: 0.7, No: 0.3, Version: cfg.Version,
+		WindowDays: judgeWindowDays, Yes: judgeYes, No: judgeNo, Version: cfg.Version,
 	}
 	runFile := filepath.Join(cfg.Dir, "run.json")
 	if err := checkSaved(runFile, settings, cfg.Dir); err != nil {

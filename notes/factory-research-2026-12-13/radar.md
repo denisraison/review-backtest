@@ -1,6 +1,6 @@
 # Radar corpus: practices for a 24/7 agent software factory
 
-Source: Denis's local radar corpus only (radar.db, ~6,400 note points, Oct to 13 Dec 2026). No web. Every number is quoted as the point states it. "Evidence" is how the point presents itself: measured, reported in production, or opinion. The notes are summaries written from talks, blogs and papers, so numbers are second-hand; check the episode_url before quoting publicly.
+Source: the maintainer's local radar corpus only (radar.db, ~6,400 note points, Oct to 13 Dec 2026). No web. Every number is quoted as the point states it. "Evidence" is how the point presents itself: measured, reported in production, or opinion. The notes are summaries written from talks, blogs and papers, so numbers are second-hand; check the episode_url before quoting publicly.
 
 Corpus coverage notes: no points matched Stripe minions, Uber devboxes/Minions, or Shopify's coding-agent setup (Shopify hits are about storefront rewrite and LLM judges, one entry below). Ramp Inspect and Uber appear, but thinly. CodeRabbit, GitHub Copilot review, Qodo and Aviator appear.
 
@@ -63,7 +63,7 @@ Citation form: radar point id, feed, episode, date, url.
 - **Who:** Kent C. Dodds, solo on a 1.5 million line product. radar point 5032 (also 5030), AI Engineer, "Closing the Agentic Loop", 2026-12-02, https://www.youtube.com/watch?v=Zo4hSRXD1Ww. Snowflake: radar point 4432, DX, "Where does the time gained from using AI really go? | Nathan Hunt (Snowflake)", 2026-11-27.
 - **Solves:** reviewer overload; uniform heavy review.
 - **Numbers:** Snowflake point 4432: most low-risk PRs pass without human review, but only a fraction count as low risk under a deliberately conservative definition. Dodds point 5030: autonomy raised "only after finding they approve every result at the current level".
-- **Solo fit:** best match to Denis. Needs a PR template field and a path-based high-risk list. Low effort.
+- **Solo fit:** best match to the maintainer. Needs a PR template field and a path-based high-risk list. Low effort.
 - **Evidence:** reported in production.
 
 ### 8. Autonomy ladder with a risk judge that reads policy from main, and one metric
@@ -190,7 +190,7 @@ Citation form: radar point id, feed, episode, date, url.
 - **Practice:** instrument cost per merged agent change; remember review and docs upkeep rival implementation.
 - **Who:** radar point 5493 (also 5494, 5496, 5498), arXiv cs.SE, "Measuring an Autonomous Issue-to-Merge Pipeline in Production", 2026-12-01, https://arxiv.org/abs/2612.01448 (one repo, mostly one human author).
 - **Numbers:** "billed cost per merged agent change was $7.54 and $9.18 in two periods"; writing code "only 31.0% of agent-attributable cost"; 67.9% of 81 merged requests needed no human commit (human intervention 51.9% early to 21.3% late, not significant); 28.6% flagged stuck, 76.0% of flagged needed a human commit; 10 closed unmerged, none for wrong implementation (6 redid delivered work, 3 ran before prerequisites existed, 1 gave up). Use separate API keys per role: a shared review key billed human work too and made review look like 1.935 times implementation, corrected 0.9352 to 1.601.
-- **Solo fit:** yes, the closest analog to Denis's plan. Re-check issue status and dependencies at dispatch.
+- **Solo fit:** yes, the closest analog to the maintainer's plan. Re-check issue status and dependencies at dispatch.
 - **Evidence:** measured, small.
 
 ### 24. Spend tiers at p95 and a status line with month-to-date dollars

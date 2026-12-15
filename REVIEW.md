@@ -1,6 +1,6 @@
 # Review rules
 
-For every reviewer of this repo: the PR reviewer on GitHub, `/code-review` in the worker's run, and the fresh reviewer before a PR opens. The code rules themselves are in `AGENTS.md` and the spec in `docs/specs/backtest-cli.md`.
+For every reviewer of this repo: the PR reviewer on GitHub and `/code-review` in the worker's run. The code rules themselves are in `AGENTS.md` and the spec in `docs/specs/backtest-cli.md`.
 
 ## Stay quiet unless it matters
 
@@ -14,7 +14,7 @@ Each one needs the concrete input or step that breaks, read from the code, not a
 - Security: a secret or token logged, written to a file or put in a URL; untrusted text (PR titles, bodies, API responses) run as code, a shell command or a path; anything sent to a host the spec does not name.
 - The spec says otherwise: behaviour that contradicts `docs/specs/backtest-cli.md`.
 - A check got weaker: a test removed or loosened, an assertion widened, a fixture or threshold changed, a test that no longer drives the real entry point, a mock of our own code.
-- A protected path changed (`scripts/guard` lists them) or a new dependency in `go.mod`. Only Denis changes these.
+- A protected path changed (`scripts/guard` lists them) or a new dependency in `go.mod`. Only the maintainer changes these.
 
 ## Nits: at most three per review
 
