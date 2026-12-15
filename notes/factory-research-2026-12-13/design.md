@@ -59,7 +59,7 @@ The most important layer. Agents cheat when they can see the scorer: METR found 
 - Code owners: the maintainer on every path (`* @denisraison`), so no bot approval can merge anything. `scripts/guard` runs from main, never from the PR, counts a renamed file as changed, and matches authors by numeric id. Its protected-path result is its own `protected-paths` check, red whenever anyone but the maintainer or Dependabot touches a protected path.
 - Only collaborators can comment or open PRs and issues (an interaction limit, until 14 Jun 2027). Feedback reaches the worker only through `scripts/nightly-feedback`, which keeps the maintainer's and the PR reviewer's comments and drops everyone else's in code. `scripts/nightly-publish` checks branch names before any use, so text from the worker never becomes a command on the host.
 - The PR reviewer has no shell: the diff is saved to a file before it starts, its tools are read, search and inline comments, its subprocesses get a scrubbed environment, and agent config in the PR's copy is deleted before it reads it.
-- Open gap, being closed (15 Dec): the nightly host agent still runs as the maintainer's Unix user, so it can reach his own `gh` login, which is admin with a pull-request bypass. GitHub's rules do not hold against that login. The fix is a `factory` Unix user holding only the bot's key, with its own Paseo daemon so runs stay visible.
+- Open gap, being closed (15 Dec): the nightly host agent still runs as the maintainer's Unix user, so it can reach their own `gh` login, which is admin with a pull-request bypass. GitHub's rules do not hold against that login. The fix is a `factory` Unix user holding only the bot's key, with its own Paseo daemon so runs stay visible.
 
 ### 6. Review levels
 

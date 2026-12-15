@@ -6,7 +6,7 @@ Status: stage 1 of 7 (fetch) built and merged; the spec in `docs/specs/backtest-
 
 ## How agents build it
 
-GitHub is the lock: nothing reaches main without the maintainer's approval and a green check, and those rules live in GitHub's settings, not in prose. Each night a plain script wakes the worker in a sealed VM with no GitHub access. The worker builds the next task test-first (`docs/worker.md`), and the script pushes its branch as a bot that can open PRs but never merge or touch CI. CI runs the tests plus one small guard taken from main. One AI reviewer, also run from main, comments only when `REVIEW.md`'s bar is met. The maintainer reads the PR on his phone and merges.
+GitHub is the lock: nothing reaches main without the maintainer's approval and a green check, and those rules live in GitHub's settings, not in prose. Each night a plain script wakes the worker in a sealed VM with no GitHub access. The worker builds the next task test-first (`docs/worker.md`), and the script pushes its branch as a bot that can open PRs but never merge or touch CI. CI runs the tests plus one small guard taken from main. One AI reviewer, also run from main, comments only when `REVIEW.md`'s bar is met. The maintainer reads the PR on a phone and merges.
 
 The pieces, one job each:
 
