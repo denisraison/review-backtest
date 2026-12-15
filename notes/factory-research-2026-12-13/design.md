@@ -50,7 +50,7 @@ The most important layer. Agents cheat when they can see the scorer: METR found 
 - Reviewer instructions are read from main, never from the PR branch, so the author agent can't rewrite its reviewer (Anthropic, Factory).
 
 **Safe by default, on GitHub (14 Dec, repo public):**
-- `main` takes changes only through a PR with `ci` green and one approval given after the last push: no direct push, no force push, no deletion. Only the maintainer can approve, so the bot's PRs always wait for him. His own PRs (by hand or through an agent in a chat he is driving) he merges with a pull-request-only bypass. Squash merges only; head branches are deleted on merge.
+- `main` takes changes only through a PR with `ci` green and one approval given after the last push: no direct push, no force push, no deletion. Only the maintainer can approve, so the bot's PRs always wait for the maintainer. The maintainer's own PRs (by hand or through an agent in a chat they is driving) they merges with a pull-request-only bypass. Squash merges only; head branches are deleted on merge.
 - Actions are pinned to full commit SHAs (Dependabot bumps them), the workflow token is read-only by default, Actions cannot approve PRs, and runs from outside contributors wait for the maintainer's approval. `zizmor` audits the workflow files in CI.
 - The PR reviewer runs on `pull_request_target`, so the workflow, `REVIEW.md` and `AGENTS.md` come from main and a branch cannot reach its token. It reads the PR's files and never runs them. Forks get no review run.
 - Secret scanning with push protection, Dependabot alerts, CodeQL, and private vulnerability reports (`SECURITY.md`) are on.
