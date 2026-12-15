@@ -57,3 +57,15 @@ type ReadyEvent struct {
 	Type      string    `json:"type"`
 	CreatedAt time.Time `json:"created_at"`
 }
+
+// Pair is one line of pairs.jsonl: a later PR B that names an earlier PR A. It is everything a judge may see.
+type Pair struct {
+	Pair      string   `json:"pair"`
+	A         int      `json:"a"`
+	B         int      `json:"b"`
+	ATitle    string   `json:"a_title"`
+	ABody     string   `json:"a_body"`
+	BTitle    string   `json:"b_title"`
+	BBody     string   `json:"b_body"`
+	Sentences []string `json:"sentences"`
+}
