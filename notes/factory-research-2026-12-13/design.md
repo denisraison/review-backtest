@@ -1,5 +1,7 @@
 # The factory: agents building this repo around the clock
 
+Archived 15 Dec 2026: the research and first design behind the factory, kept for its sources. What runs now is in the README.
+
 Status: decided 14 Dec 2026, running nightly since 14 Dec (`docs/nightly.md` on the host, `docs/worker.md` in the VM). The review pipeline in section 6 and the security settings in section 5 went in on 14 Dec. Sources: 134 practices in [notes/factory-research-2026-12-13/](../notes/factory-research-2026-12-13/) (radar corpus, review, checks, sandboxes, product and ops). Most numbers there are self-reported by the company or a vendor; each file says which.
 
 ## Intent and check

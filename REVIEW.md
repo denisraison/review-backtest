@@ -1,6 +1,6 @@
 # Review rules
 
-For every reviewer of this repo: the PR reviewer on GitHub, `/code-review` in the worker's run, and the fresh reviewer before a PR opens. The code rules themselves are in `AGENTS.md` and the spec in `docs/specs/backtest-cli.md`.
+For every reviewer of this repo: the PR reviewer on GitHub and `/code-review` in the worker's run. The code rules themselves are in `AGENTS.md` and the spec in `docs/specs/backtest-cli.md`.
 
 ## Stay quiet unless it matters
 

@@ -1,18 +1,2 @@
-# Every path needs Denis's review, so no bot approval can merge anything. The lines below name
-# the protected paths on their own for readers; scripts/guard lists the same set.
+# Denis reviews every change; no bot approval can merge anything.
 * @denisraison
-/docs/specs/ @denisraison
-/docs/factory.md @denisraison
-/docs/tasks.md @denisraison
-/docs/worker.md @denisraison
-/docs/reviewer.md @denisraison
-/docs/nightly.md @denisraison
-/AGENTS.md @denisraison
-/scripts/ @denisraison
-/tests/fixtures/ @denisraison
-/.github/ @denisraison
-/flake.nix @denisraison
-/REVIEW.md @denisraison
-/SECURITY.md @denisraison
-/go.mod @denisraison
-/go.sum @denisraison
