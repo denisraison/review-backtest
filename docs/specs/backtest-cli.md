@@ -2,7 +2,7 @@
 
 Status: draft, 14 Dec. Each part reviewed by the EGM design, implementation-readiness and zoom-out reviewers (Part 1 also by one fresh agent before); fixes applied. **Approved by the maintainer, 14 Dec.**
 
-One spec, three parts, built in order, each with its own check: **Part 1, the engine** (below, up to Tests), **Part 2, the Jev judge**, **Part 3, the Agent merge index**. Part 2 starts when Part 1 is merged; Part 3 starts when the maintainer has run Part 1's answer-key gates. Builds on [the brief](backtest-brief.md) and the answer-key results (in the private checks repo, never read by build agents).
+One spec, three parts, built in order, each with its own check: **Part 1, the engine** (below, up to Tests), **Part 2, the Gemini judge**, **Part 3, the Agent merge index**. Part 2 starts when Part 1 is merged; Part 3 starts when the maintainer has run Part 1's answer-key gates. Builds on [the brief](backtest-brief.md) and the answer-key results (in the private checks repo, never read by build agents).
 
 ## Part 1: the engine
 
@@ -14,7 +14,7 @@ An engineering manager runs one command on their own laptop and, a few minutes l
 
 The build agent's done condition is the per-stage tests below, all passing with `go test ./...`. After the build, the maintainer runs three gates by hand; the agent never reads the keys:
 
-- **Answer keys:** the bad-merge calls agree with Sentry's and PostHog's keys on at least 45 of 50, unsure counted as wrong, and find at least 2 of every 3 bad PRs (an "always fine" judge scores about 45 of 50 here, so agreement alone proves little). Sentry is not held out for this judge: it was written knowing Sentry's misses. Cal.com is labelled the same way and is the held-out pass. Every disagreement with a key is read.
+- **Answer keys:** the bad-merge calls agree with Sentry's and PostHog's keys on at least 45 of 50, unsure counted as wrong, and find at least 2 of every 3 bad PRs (an "always fine" judge scores about 45 of 50 here, so agreement alone proves little). Sentry is not held out for this judge: it was written knowing Sentry's misses. Grafana is labelled the same way and is the held-out pass. Every disagreement with a key is read.
 - **Five public repos** run end to end and each report reads well on its own.
 - **A team the maintainer knows well:** before the run, the PRs remembered as reverted or hotfixed are written down; each must show as bad or unsure. Local only.
 
@@ -100,36 +100,37 @@ Per-stage tests, each one behaviour, given / when / then:
 - evaluate: 0 bad of 300 gives the bound 1.26% (Wilson, z = 1.96), and "under 2%: yes, under 1%: needs 81 more"; the counts match a hand count on a 10-PR fixture.
 - run: on the Sentry fixture, `backtest run` writes every stage file and a report whose numbers equal `results.json`; a rerun with a different `--as-of` exits 1 with the message.
 
-## Part 2: the Jev judge
+## Part 2: the Gemini judge
 
 ### Intent
 
-`run --judge jev` reads what B says about A with Jev, for paid audits and teams who choose it: fewer hard errors than the rule, and "unsure" instead of a guess. **It sends PR titles and descriptions to TypeSafe**, so it is never the default, the prompt says so, and `report.md` says so when used.
+`run --judge gemini` reads what B says about A with Gemini Decision 2, for paid audits and teams who choose it: it finds bad merges the plain rule misses, and says "unsure" instead of guessing. **It sends PR titles and descriptions to Google**, so it is never the default, the prompt says so, and `report.md` says so when used. A private repo is refused unless `--allow-private` is given; its data and results then stay on that machine.
 
 ### The check
 
-Cal.com's key is the pass gate (Sentry and PostHog are in-sample for both judges): at least 45 of 50 with unsure counted as wrong, and at least 2 of every 3 bad PRs found. The maintainer also reads every PR where Jev and the rule disagree on the three keys and decides which judge audits use. Run by the maintainer after the build. The agent's done condition is the tests below plus `go test ./...`.
+Passed before the build, with the spike's same question and bands (`spike/gemini_merge.py`), each key run once: Sentry 45, PostHog 49, Grafana 49 of 50 (Grafana and PostHog never tuned on), 4 hard errors and 3 unsure over 150. The pass gate on Grafana (at least 45 of 50 with unsure counted as wrong, and at least 2 of every 3 bad PRs found) holds: 3 of 4 found. The plain rule found 1 of 4 there, so a rule-only report says its rates are floors. The agent's done condition is the tests below plus `go test ./...`.
 
 ### Behaviour
 
-- A new stage `jev-ask` (not pure) sits between `mentions` and `judge`, in its own package `internal/jev`: `pairs.jsonl` in, `jev-answers.jsonl` out (`{"pair", "score"}`). `judge` stays pure and turns those lines into answers with `judge: "jev"`; the revert detector still runs, the rule detector does not.
-- `run` gains `--judge rule|jev` (default rule) and `--yes` (skips the prompt). Without `TYPESAFE_API_KEY`: exit 2 with a clear message. Before sending: print the pair count and "titles and descriptions of these PRs will be sent to TypeSafe", then ask.
-- Request: POST `https://api.typesafe.ai/v1/systemone`, `Authorization: Bearer <key>`, body `json.Marshal` of a struct with fields in this order: `model` = `"jev-1.14.0"`, `state` = `{"merged_pr": {number, title, description}, "later_pr": {number, title, description}}` (descriptions are `a_body` and `b_body` from `pairs.jsonl`, already cut to 1500 and 3000 characters; a missing body is `""`), `questions` = the constant below. The score is `answers.caused.noul`.
+- A new stage `gemini-ask` (not pure) sits between `mentions` and `judge`, in its own package `internal/gemini`: `pairs.jsonl` in, `gemini-answers.jsonl` out (`{"pair", "score"}`). `judge` stays pure and turns those lines into answers with `judge: "gemini"`; the revert detector still runs, the rule detector does not.
+- `run` gains `--judge rule|gemini` (default rule), `--yes` (skips the prompt) and `--allow-private`. Without `GEMINI_API_KEY`: exit 2 with a clear message. A repo whose `repository.isPrivate` is true (one GraphQL call) without `--allow-private`: exit 2. Before sending: print the pair count and "titles and descriptions of these PRs will be sent to Google", then ask.
+- Request: POST `https://generativelanguage.googleapis.com/v1beta/decisions`, header `x-goog-api-key: <key>`, body `json.Marshal` of a struct with fields in this order: `model` = `"gemini-decision-2"`, `input` = `"merged_pr #<A>: <A title>\n<a_body>\n\nlater_pr #<B>: <B title>\n<b_body>"` (`a_body` and `b_body` from `pairs.jsonl`, already cut to 1500 and 3000 characters; a missing body is `""`), `questions` = the constant below. The score is `answers.caused.noul`.
 
 ```go
 const question = `{"caused": {"type": "noul",
   "instructions": "Does ` + "`later_pr`" + ` revert, undo, or fix a problem that ` + "`merged_pr`" + ` caused?",
   "criteria": {
-    "true": "later_pr reverts merged_pr fully or partly, takes back a change it made, or fixes a bug, broken test, failed deploy or regression that merged_pr introduced",
-    "false": "later_pr is a planned follow-up, the next PR in a stack, builds on or extends merged_pr, fixes a bug from a different PR, or only mentions merged_pr for context"}}}`
+    "true_description": "later_pr reverts merged_pr fully or partly, takes back a change it made, or fixes a bug, broken test, failed deploy or regression that merged_pr introduced",
+    "false_description": "later_pr is a planned follow-up, the next PR in a stack, builds on or extends merged_pr, fixes a bug from a different PR, or only mentions merged_pr for context"}}}`
 ```
 
-- 4 requests in flight. Each request: 60 second timeout, up to 4 attempts on 429, 5xx or timeout, waiting `retry-after` seconds if given, else 2^attempt seconds. Any other status, a body that does not parse, a missing `answers.caused.noul` or a score outside 0.0 to 1.0 is a hard failure naming the pair: exit 1, no `jev-answers.jsonl`. A missing score never becomes 0.
-- Cache: `jev-cache.jsonl` in the repo folder, append-only, one line per answer, written as each answer arrives, keyed by the SHA-256 of the exact request body (which holds the model and the question). A rerun sends only what is not cached, so a failed run resumes.
+- 4 requests in flight. Each request: 60 second timeout, up to 4 attempts on 429, 5xx or timeout, waiting `retry-after` seconds if given, else 2^attempt seconds. Any other status (a 400 with `error.code` `safety` included), a body that does not parse, a missing `answers.caused.noul` or a score outside 0.0 to 1.0 is a hard failure naming the pair: exit 1, no `gemini-answers.jsonl`. A missing score never becomes 0.
+- Cache: `gemini-cache.jsonl` in the repo folder, append-only, one line per answer, written as each answer arrives, keyed by the SHA-256 of the exact request body (which holds the model and the question). A rerun sends only what is not cached, so a failed run resumes.
+- The model is a Google preview: `report.md` names the model and its id when used.
 
 ### Tests
 
-The Jev fake is an `httptest` server reached through `BACKTEST_JEV_URL`, built from a hand-written map in `tests/fixtures/jev/` from `later_pr.number` to a score or a status sequence. It checks the bearer header, the model and that `questions` equals the constant. Cases: 0.82 makes A bad; 0.5 makes it unsure; 429 (`retry-after: 0`) then 200 succeeds; 401 exits 1 with no `jev-answers.jsonl`; a score of 1.3 exits 1 naming the pair; a second run sends nothing; no key exits 2.
+The Gemini fake is an `httptest` server reached through `BACKTEST_GEMINI_URL`, built from a hand-written map in `tests/fixtures/gemini/` from `later_pr` number to a score or a status sequence. It checks the `x-goog-api-key` header, the model and that `questions` equals the constant. Cases: 0.82 makes A bad; 0.5 makes it unsure; 429 (`retry-after: 0`) then 200 succeeds; 401 exits 1 with no `gemini-answers.jsonl`; a score of 1.3 exits 1 naming the pair; a second run sends nothing; no key exits 2; a private repo without `--allow-private` exits 2.
 
 ## Part 3: the Agent merge index
 
@@ -163,7 +164,7 @@ Part 1 over 30 to 40 public repos from mid-sized companies at launch (100 or mor
 
 ### Tests
 
-Hand-built fixtures under `tests/fixtures/index/`, written from the `merge-outcomes/0.1` schema, nothing fetched: three repos (A: 400 eligible PRs, 120 agent-written with 6 bad, 280 human with 7 bad; B: 150 eligible, 30 agent with 3 bad, 120 human with 2 bad; C: 90 eligible) and a `checks.json` (bad 92 of 100 right, 11 of 100 missed). Cases: C is left out for fewer than 100 PRs and listed; the headline reads "in 2 of 2 repos"; pooled agent bad is 9 of 150 with Wilson recomputed from the summed counts; precision and misses appear in the headline; numbers parsed from `index.md` equal `index.json`; a repo judged with jev in a rule index exits 1; no `checks.json` exits 1; a repo listed as failed in `run-all.json` is left out with its error; `sample` with the same seed draws the same PRs.
+Hand-built fixtures under `tests/fixtures/index/`, written from the `merge-outcomes/0.1` schema, nothing fetched: three repos (A: 400 eligible PRs, 120 agent-written with 6 bad, 280 human with 7 bad; B: 150 eligible, 30 agent with 3 bad, 120 human with 2 bad; C: 90 eligible) and a `checks.json` (bad 92 of 100 right, 11 of 100 missed). Cases: C is left out for fewer than 100 PRs and listed; the headline reads "in 2 of 2 repos"; pooled agent bad is 9 of 150 with Wilson recomputed from the summed counts; precision and misses appear in the headline; numbers parsed from `index.md` equal `index.json`; a repo judged with gemini in a rule index exits 1; no `checks.json` exits 1; a repo listed as failed in `run-all.json` is left out with its error; `sample` with the same seed draws the same PRs.
 
 ## Not in this spec
 
