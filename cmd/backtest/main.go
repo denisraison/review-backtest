@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"review-backtest/internal/fetch"
+	"review-backtest/internal/mentions"
 )
 
 const usage = "usage: backtest run owner/repo [--months 6] [--as-of YYYY-MM-DD]"
@@ -43,6 +44,10 @@ func run(args []string, stdout, stderr io.Writer, now time.Time) int {
 	}
 	if err := runFetch(a, stdout); err != nil {
 		fmt.Fprintf(stderr, "backtest: fetch: %v\n", err)
+		return 1
+	}
+	if err := runMentions(a, stdout); err != nil {
+		fmt.Fprintf(stderr, "backtest: mentions: %v\n", err)
 		return 1
 	}
 	return 0
@@ -97,9 +102,22 @@ func runFetch(a arguments, progress io.Writer) error {
 	}
 	return fetch.Run(fetch.Config{
 		URL: url, Token: token, Repo: a.repo, Months: a.months, AsOf: a.asOf, Version: version,
-		Dir:      filepath.Join(".backtest", strings.ReplaceAll(a.repo, "/", "__")),
+		Dir:      outputDir(a.repo),
 		Progress: progress, Sleep: time.Sleep,
 	})
+}
+
+func outputDir(repo string) string {
+	return filepath.Join(".backtest", strings.ReplaceAll(repo, "/", "__"))
+}
+
+func runMentions(a arguments, progress io.Writer) error {
+	dir := outputDir(a.repo)
+	if err := mentions.Run(dir); err != nil {
+		return err
+	}
+	fmt.Fprintf(progress, "mentions: wrote %s\n", filepath.Join(dir, "pairs.jsonl"))
+	return nil
 }
 
 func githubToken() (string, error) {
