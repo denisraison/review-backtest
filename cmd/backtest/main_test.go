@@ -348,3 +348,22 @@ func TestGivenARepoThatCannotBeReadWhenRunThenItExits1AndLeavesNoFolder(t *testi
 		t.Errorf("%s was created", sentryDir)
 	}
 }
+
+func TestGivenTheSentryFixturesWhenRunThenAnswersHoldARevertAndARuleLinePerPair(t *testing.T) {
+	setup(t)
+	if code, _, stderr := backtest(sentryArgs()...); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	pairs, err := os.ReadFile(filepath.Join(sentryDir, "pairs.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	answers, err := os.ReadFile(filepath.Join(sentryDir, "answers.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	np, na := strings.Count(string(pairs), "\n"), strings.Count(string(answers), "\n")
+	if np == 0 || na != 2*np {
+		t.Fatalf("%d pairs, %d answers, want two answers per pair", np, na)
+	}
+}
