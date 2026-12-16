@@ -11,7 +11,7 @@ import json, os, sys, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from bad_merge import load_prs
-from jev_merge import NO, YES, pairs
+from jev_merge import NO, YES, confirm_send, pairs
 
 URL = "https://generativelanguage.googleapis.com/v1beta/decisions"
 MODEL = "gemini-decision-2"  # preview, Dec 2026
@@ -52,6 +52,7 @@ def main(data_dir, sample_path, key_path):
     cache_path = f"gemini_cache_{os.path.basename(data_dir.rstrip('/'))}.json"
     cache = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
     todo = [(n, b) for n in sample for b in pairs(prs[n], later) if f"{n}-{b['number']}" not in cache]
+    confirm_send(data_dir, len(todo), "Google")
     tokens, secs = 0, []
     with ThreadPoolExecutor(8) as pool:
         for (n, b), (p, t, s) in zip(todo, pool.map(lambda x: ask(key, prs[x[0]], x[1]), todo)):

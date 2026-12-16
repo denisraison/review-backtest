@@ -38,6 +38,9 @@ def main(data_dir, as_of=None):
     # only PRs whose 14-day window is complete
     cohort = [p for p in later if ts(p["mergedAt"]) <= end - WINDOW]
     calls = {p["number"]: verdict(p, later) for p in cohort}
+    if not cohort:
+        print(f"{os.path.basename(data_dir.rstrip('/'))}: no PR merged at least 14 days before {end.date()}, nothing to report")
+        return
     bad = [p for p in cohort if calls[p["number"]][0]]
     print(f"{os.path.basename(data_dir.rstrip('/'))}: {len(cohort)} merged PRs with a full 14-day window, "
           f"{cohort[0]['mergedAt'][:10]} to {cohort[-1]['mergedAt'][:10]}\n")

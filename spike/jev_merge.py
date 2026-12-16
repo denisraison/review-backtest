@@ -7,7 +7,7 @@ Answers are cached in jev_cache_<repo>.json so reruns cost nothing.
 
 Usage: TYPESAFE_API_KEY=... python3 jev_merge.py data/<repo> <sample.json> <key.json>
 """
-import json, os, re, sys, time, urllib.error, urllib.request
+import json, os, re, subprocess, sys, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from bad_merge import WINDOW, load_prs, ts
@@ -34,6 +34,16 @@ def pairs(pr, later):
     return [b for b in later
             if timedelta_ok(ts(b["mergedAt"]) - m) and not QUEUE.match(b["title"])
             and ref.search(b["title"] + " " + (b.get("body") or ""))]
+
+
+def confirm_send(data_dir, count, host):
+    """Model judges send PR titles and bodies to another company: public repos only, and only after a yes."""
+    repo = os.path.basename(data_dir.rstrip("/")).replace("__", "/", 1)
+    private = subprocess.run(["gh", "api", f"repos/{repo}", "--jq", ".private"], capture_output=True, text=True).stdout.strip()
+    if private != "false":
+        sys.exit(f"{repo} is private or unreadable: its PR text must not go to {host}. Use local_report.py.")
+    if count and input(f"Send {count} PR pairs from {repo} to {host}? [y/N] ").strip().lower() != "y":
+        sys.exit("not sent")
 
 
 def timedelta_ok(dt):
@@ -65,6 +75,7 @@ def main(data_dir, sample_path, key_path):
     cache_path = f"jev_cache_{os.path.basename(data_dir.rstrip('/'))}.json"
     cache = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
     todo = [(n, b) for n in sample for b in pairs(prs[n], later) if f"{n}-{b['number']}" not in cache]
+    confirm_send(data_dir, len(todo), "TypeSafe")
     tokens = 0
     with ThreadPoolExecutor(8) as pool:
         for (n, b), (p, t) in zip(todo, pool.map(lambda x: ask(key, prs[x[0]], x[1]), todo)):
