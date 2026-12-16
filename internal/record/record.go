@@ -69,3 +69,10 @@ type Pair struct {
 	BBody     string   `json:"b_body"`
 	Sentences []string `json:"sentences"`
 }
+
+// Answer is one line of answers.jsonl: one detector's 0 or 1 call on one pair.
+type Answer struct {
+	Pair  string  `json:"pair"`
+	Judge string  `json:"judge"`
+	Score float64 `json:"score"`
+}

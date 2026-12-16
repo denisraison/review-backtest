@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"review-backtest/internal/fetch"
+	"review-backtest/internal/judge"
 	"review-backtest/internal/mentions"
 )
 
@@ -48,6 +49,10 @@ func run(args []string, stdout, stderr io.Writer, now time.Time) int {
 	}
 	if err := runMentions(a, stdout); err != nil {
 		fmt.Fprintf(stderr, "backtest: mentions: %v\n", err)
+		return 1
+	}
+	if err := runJudge(a, stdout); err != nil {
+		fmt.Fprintf(stderr, "backtest: judge: %v\n", err)
 		return 1
 	}
 	return 0
@@ -117,6 +122,15 @@ func runMentions(a arguments, progress io.Writer) error {
 		return err
 	}
 	fmt.Fprintf(progress, "mentions: wrote %s\n", filepath.Join(dir, "pairs.jsonl"))
+	return nil
+}
+
+func runJudge(a arguments, progress io.Writer) error {
+	dir := outputDir(a.repo)
+	if err := judge.Run(dir); err != nil {
+		return err
+	}
+	fmt.Fprintf(progress, "judge: wrote %s\n", filepath.Join(dir, "answers.jsonl"))
 	return nil
 }
 
