@@ -43,7 +43,8 @@ def main(repo,start,end,page=25,step=1):
             r=call(f"repo:{repo} is:pr is:merged merged:{day}", after, page)
             if "errors" in r and "data" not in r: raise SystemExit(str(r)[:500])
             sr=r["data"]["search"]; nodes+= [n for n in sr["nodes"] if n]
-            if sr["issueCount"]>1000: print("WARN >1000",day)
+            # GitHub search returns at most 1000 results: more would be lost silently.
+            if sr["issueCount"]>1000: raise SystemExit(f"{repo} merged over 1000 PRs in {day}: use fewer days per request")
             if not sr["pageInfo"]["hasNextPage"]: break
             after=sr["pageInfo"]["endCursor"]
         json.dump({"day":day,"count":sr["issueCount"],"prs":nodes},open(fn,"w"))
