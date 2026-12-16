@@ -7,3 +7,4 @@ spike/results.json
 spike/out.txt
 .cache/
 .claude/settings.local.json
+spike/*_cache_*.json

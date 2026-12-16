@@ -19,11 +19,11 @@ Who: a CTO or engineering manager at a 20 to 200 engineer company whose team wai
 
 ## Bad merge (decided 14 Dec)
 
-A merged PR is bad if, within 14 days, a later PR that mentions it reverts it, undoes it, or fixes a problem it caused. Code finds the later PRs that mention it; Jev (TypeSafe, pinned `jev-1.14.0`) answers one yes/no question per pair, and code decides: any pair at 0.7 or more is bad, a top score between 0.3 and 0.7 is unsure and shown as unsure, with the bound reported both ways, otherwise fine. Teams that won't send PR titles and descriptions to a third party get the plain pattern rule instead. Measured against the answer keys: Jev 45 and 47 of 50, 3 hard errors and 5 unsure; pattern 47 and 47, 6 hard errors ([notes](in the private checks repo)). Known gap: a fix that never names the PR it fixes is missed by both.
+A merged PR is bad if, within 14 days, a later PR that mentions it reverts it, undoes it, or fixes a problem it caused. Code finds the later PRs that mention it; Gemini Decision 2 (Google, `gemini-decision-2`) answers one yes/no question per pair, and code decides: any pair at 0.7 or more is bad, a top score between 0.3 and 0.7 is unsure and shown as unsure, with the bound reported both ways, otherwise fine. Teams that won't send PR titles and descriptions to a third party get the plain pattern rule instead, reported as a floor. Measured against the three answer keys, each run once: Gemini 45, 49 and 49 of 50 (4 hard errors, 3 unsure); the pattern rule 47, 47 and 45 (11 hard errors), finding 1 of Grafana's 4 bad PRs.
 
 ## Policy, first version
 
-Plain rules, no model at run time: lines changed under a limit, no paths on a sensitive list, checks green, tests touched (whether logic changed is a later Jev check). Code computes every number.
+Plain rules, no model at run time: lines changed under a limit, no paths on a sensitive list, checks green, tests touched (whether logic changed is a later model check). Code computes every number.
 
 ## The check, from outside the model
 
