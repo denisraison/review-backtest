@@ -72,20 +72,23 @@ publish() {
 # Finish the work in progress, once the worker has written /tmp/task-done in the VM.
 if [ -f "$current" ]; then
   read -r kind n term started <"$current"
-  # A VM that died (a crash, a reboot) takes the worker with it: put the work back in the queue.
-  alive=false
+  # Done, still working, or gone. A worker that is gone without finishing (the VM died, or Claude
+  # quit) puts its work back in the queue. Three tries, so one network blip is not a death.
+  # The [c] keeps pgrep from matching its own command line.
+  state=gone
   for _ in 1 2 3; do
-    if ssh -o ConnectTimeout=20 "$vm" true 2>/dev/null; then alive=true; break; fi
+    if ssh -o ConnectTimeout=20 "$vm" test -f /tmp/task-done 2>/dev/null; then state=finished; break; fi
+    if ssh -o ConnectTimeout=20 "$vm" pgrep -f "'[c]laude --dangerously-skip-permissions'" >/dev/null 2>&1; then state=working; break; fi
     sleep 10
   done
-  if [ "$alive" = false ]; then
-    echo "the VM is down: $kind $n goes back to the queue"
+  if [ "$state" = gone ]; then
+    echo "the worker stopped without finishing: $kind $n goes back to the queue"
     [ "$kind" != issue ] || gh issue edit "$n" --repo "$repo" --remove-label building >/dev/null
     paseo terminal kill "$term" >/dev/null 2>&1 || true
     rm -f "$current"
     exit 0
   fi
-  if ! ssh "$vm" test -f /tmp/task-done 2>/dev/null; then
+  if [ "$state" = working ]; then
     [ $(($(date +%s) - started)) -lt 43200 ] || { echo "$kind $n has run for 12 hours"; exit 1; }
     exit 0
   fi
